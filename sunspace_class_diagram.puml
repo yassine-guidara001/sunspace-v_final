@@ -1,0 +1,535 @@
+@startuml
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+hide empty members
+
+title SunSpace - Diagramme de classes UML
+
+package "Domain.Enums" {
+  enum UserRole {
+    ADMIN
+    ENSEIGNANT
+    ETUDIANT
+    PROFESSIONNEL
+    ASSOCIATION
+    GESTIONNAIRE_ESPACE
+  }
+
+  enum ReservationStatus {
+    PENDING
+    CONFIRMED
+    REJECTED
+    CANCELLED
+    COMPLETED
+  }
+
+  enum NotificationType {
+    RESERVATION_CONFIRMATION
+    RESERVATION_REMINDER_24H
+    RESERVATION_REMINDER_1H
+    RESERVATION_MODIFIED
+    RESERVATION_CANCELLED
+    NEW_COURSE_AVAILABLE
+    TRAINING_SESSION_STARTED
+    TEACHER_MESSAGE
+    SUBSCRIPTION_PAYMENT_DUE
+    PROMOTION_OFFER
+  }
+}
+
+package "Domain.Entities" {
+  class User {
+    +id: Int
+    +username: String
+    +email: String
+    +password: String
+    +role: UserRole
+    +confirmed: Boolean
+    +blocked: Boolean
+    +resetPasswordTokenHash: String?
+    +resetPasswordExpiresAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +changePassword(newPassword: String): void
+    +confirmAccount(): void
+    +block(): void
+    +unblock(): void
+  }
+
+  class Space {
+    +id: Int
+    +slug: String
+    +name: String
+    +type: String
+    +description: Text?
+    +location: String?
+    +floor: String?
+    +capacity: Int?
+    +surface: Float?
+    +width: Float?
+    +height: Float?
+    +status: String
+    +hourlyRate: Float?
+    +dailyRate: Float?
+    +monthlyRate: Float?
+    +overtimeRate: Float?
+    +currency: String
+    +isCoworkingSpace: Boolean
+    +allowLimitedReservations: Boolean
+    +available24h: Boolean
+    +features: Json?
+    +imageUrl: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +isReservable(): Boolean
+    +generateSlug(): String
+    +updatePricing(): void
+  }
+
+  class Equipment {
+    +id: Int
+    +name: String
+    +type: String?
+    +status: String
+    +serialNumber: String?
+    +purchaseDate: DateTime?
+    +purchasePrice: Float?
+    +pricePerDay: Float?
+    +warrantyExpiry: DateTime?
+    +description: Text?
+    +notes: Text?
+    +quantity: Int
+    +available: Boolean
+    +imageUrl: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +markAvailable(): void
+    +markUnavailable(): void
+    +updateStatus(status: String): void
+  }
+
+  class SpaceEquipment {
+    +id: Int
+    +quantity: Int
+    +assignToSpace(): void
+    +updateQuantity(quantity: Int): void
+  }
+
+  class OpeningHour {
+    +id: Int
+    +dayOfWeek: Int
+    +openTime: String
+    +closeTime: String
+    +closed: Boolean
+    +isOpenAt(time: String): Boolean
+  }
+
+  class Reservation {
+    +id: Int
+    +status: ReservationStatus
+    +startDateTime: DateTime
+    +endDateTime: DateTime
+    +organizerName: String?
+    +organizerPhone: String?
+    +attendees: Int
+    +isAllDay: Boolean
+    +totalAmount: Float
+    +paymentMethod: String?
+    +paymentStatus: String?
+    +notes: Text?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +confirm(): void
+    +reject(): void
+    +cancel(): void
+    +complete(): void
+    +calculateAmount(): Float
+    +overlapsWith(other: Reservation): Boolean
+  }
+
+  class Course {
+    +id: Int
+    +title: String
+    +description: Text?
+    +level: String
+    +price: Float
+    +status: String
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +publish(): void
+    +archive(): void
+    +updatePrice(price: Float): void
+  }
+
+  class Team {
+    +id: Int
+    +name: String
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +addMember(user: User): void
+    +removeMember(user: User): void
+  }
+
+  class TeamMember {
+    +id: Int
+    +role: String
+    +assignLeader(): void
+    +assignMember(): void
+  }
+
+  class TrainingSession {
+    +id: Int
+    +title: String
+    +type: String
+    +maxParticipants: Int
+    +startDate: DateTime?
+    +endDate: DateTime?
+    +meetingUrl: String?
+    +status: String
+    +notes: Text?
+    +description: Text?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +plan(): void
+    +start(): void
+    +complete(): void
+    +cancel(): void
+    +addAttendee(user: User): void
+    +removeAttendee(user: User): void
+    +hasAvailableSeats(): Boolean
+  }
+
+  class TrainingSessionAttendee {
+    +id: Int
+    +createdAt: DateTime
+    +register(): void
+    +unregister(): void
+  }
+
+  class Assignment {
+    +id: Int
+    +title: String
+    +description: Text?
+    +dueDate: DateTime
+    +maxPoints: Int
+    +passingScore: Int
+    +allowLateSubmission: Boolean
+    +attachment: Int?
+    +attachmentUrl: String?
+    +attachmentName: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +isLate(submittedAt: DateTime): Boolean
+    +publish(): void
+    +close(): void
+  }
+
+  class Submission {
+    +id: Int
+    +content: Text?
+    +grade: Float?
+    +status: String
+    +submittedAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +submit(): void
+    +updateContent(content: String): void
+    +gradeSubmission(score: Float): void
+  }
+
+  class Enrollment {
+    +id: Int
+    +status: String
+    +enrolledAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +activate(): void
+    +cancel(): void
+  }
+
+  class Association {
+    +id: Int
+    +name: String
+    +description: Text?
+    +email: String?
+    +phone: String?
+    +website: String?
+    +budget: Float
+    +currency: String
+    +verified: Boolean
+    +logoUrl: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +verify(): void
+    +updateBudget(amount: Float): void
+    +addMember(user: User): void
+    +removeMember(user: User): void
+  }
+
+  class AssociationMember {
+    +id: Int
+    +role: String
+    +joinedAt: DateTime
+    +promote(role: String): void
+    +leave(): void
+  }
+
+  class Notification {
+    +id: Int
+    +type: NotificationType
+    +title: String
+    +body: Text
+    +data: Json?
+    +isRead: Boolean
+    +readAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +markAsRead(): void
+    +markAsUnread(): void
+  }
+
+  class PrivateMessage {
+    +id: Int
+    +subject: String?
+    +body: Text
+    +isRead: Boolean
+    +readAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +markAsRead(): void
+  }
+
+  class ForumThread {
+    +id: Int
+    +title: String
+    +body: Text
+    +tags: Json?
+    +status: String
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +open(): void
+    +resolve(): void
+    +close(): void
+    +addReply(reply: ForumReply): void
+  }
+
+  class ForumReply {
+    +id: Int
+    +body: Text
+    +likeCount: Int
+    +helpfulCount: Int
+    +isValidated: Boolean
+    +validatedAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+    +like(): void
+    +markHelpful(): void
+    +validate(): void
+  }
+}
+
+package "Application.Services" {
+  class AuthService {
+    +register(username: String, email: String, password: String, role: UserRole): AuthResult
+    +login(identifier: String, password: String): AuthResult
+    +getCurrentUser(userId: Int): User
+    +changePassword(userId: Int, currentPassword: String, newPassword: String): void
+    +forgotPassword(email: String): void
+    +resetPassword(token: String, newPassword: String): void
+  }
+
+  class UsersService {
+    +getAllUsers(): List<User>
+    +getUserById(userId: Int): User
+    +createUser(data: Map): User
+    +updateUser(userId: Int, data: Map): User
+    +deleteUser(userId: Int): void
+  }
+
+  class SpacesService {
+    +getAllSpaces(): List<Space>
+    +getSpaceById(spaceId: Int): Space
+    +createSpace(data: Map): Space
+    +updateSpace(spaceId: Int, data: Map): Space
+    +deleteSpace(spaceId: Int): void
+  }
+
+  class EquipmentService {
+    +getAllEquipments(query: Map): List<Equipment>
+    +getEquipmentById(id: Int): Equipment
+    +createEquipment(data: Map): Equipment
+    +updateEquipment(id: Int, data: Map): Equipment
+    +deleteEquipment(id: Int): void
+  }
+
+  class ReservationsService {
+    +getAll(query: Map): List<Reservation>
+    +create(data: Map, context: Map): Reservation
+    +update(id: Int, data: Map): Reservation
+    +remove(id: Int): void
+  }
+
+  class CoursesService {
+    +getAllCourses(query: Map): List<Course>
+    +getCourseById(id: Int): Course
+    +createCourse(data: Map, context: Map): Course
+    +updateCourse(id: Int, data: Map): Course
+    +deleteCourse(id: Int): void
+  }
+
+  class TrainingSessionsService {
+    +getSessions(query: Map): List<TrainingSession>
+    +getSessionById(id: Int): TrainingSession
+    +createSession(data: Map, context: Map): TrainingSession
+    +updateSession(id: Int, data: Map, context: Map): TrainingSession
+    +deleteSession(id: Int): void
+  }
+
+  class AssignmentsService {
+    +getAll(query: Map): List<Assignment>
+    +getById(id: Int): Assignment
+    +create(data: Map, context: Map): Assignment
+    +update(id: Int, data: Map): Assignment
+    +delete(id: Int): void
+  }
+
+  class SubmissionsService {
+    +getAll(query: Map): List<Submission>
+    +create(data: Map, context: Map): Submission
+  }
+
+  class EnrollmentsService {
+    +getAll(query: Map): List<Enrollment>
+    +create(data: Map, context: Map): Enrollment
+    +delete(id: Int): void
+  }
+
+  class AssociationsService {
+    +getAllAssociations(query: Map): List<Association>
+    +getAssociationById(id: Int): Association
+    +createAssociation(data: Map): Association
+    +updateAssociation(id: Int, data: Map, context: Map): Association
+    +deleteAssociation(id: Int): void
+  }
+
+  class NotificationsService {
+    +createNotification(data: Map): Notification
+    +getUserNotifications(userId: Int, options: Map): List<Notification>
+    +getUnreadCount(userId: Int): Int
+    +markAsRead(notificationId: Int, userId: Int): Notification
+    +markAllAsRead(userId: Int): void
+    +deleteNotification(notificationId: Int, userId: Int): void
+    +notifyReservationConfirmation(reservationId: Int): void
+    +notifyReservationReminder(reservationId: Int, hoursBeforeEvent: Int): void
+    +notifyReservationModified(reservationId: Int, changes: Map): void
+    +notifyReservationCancelled(reservationId: Int, reason: String): void
+    +notifyNewCourseAvailable(courseId: Int): void
+    +notifyTrainingSessionStarted(sessionId: Int): void
+  }
+
+  class CommunicationService {
+    +getRecipients(query: Map, context: Map): List<User>
+    +sendPrivateMessage(data: Map, context: Map): PrivateMessage
+    +getPrivateMessages(query: Map, context: Map): List<PrivateMessage>
+    +markPrivateMessageRead(messageId: Int, context: Map): PrivateMessage
+    +createForumThread(data: Map, context: Map): ForumThread
+    +getForumThreads(query: Map): List<ForumThread>
+    +addForumReply(threadId: Int, data: Map, context: Map): ForumReply
+    +updateForumThreadStatus(threadId: Int, data: Map, context: Map): ForumThread
+    +validateForumReply(data: Map, context: Map): ForumReply
+    +reactToForumReply(data: Map, context: Map): ForumReply
+    +chatWithSunspaceAssistant(data: Map, context: Map): Map
+  }
+
+  class ReservationManager {
+    +reserve_space(userId: Int, spaceId: Int, dateTime: DateTime, options: Map): Reservation
+    +get_reservations(period: Map, options: Map): List<Reservation>
+    +cancel_reservation(userId: Int, spaceId: Int, dateTime: DateTime, options: Map): Reservation
+  }
+}
+
+User "1" --> "*" Reservation : effectue
+Space "1" --> "*" Reservation : concerne
+Reservation "1" --> "*" Notification : génère
+
+Space "1" --> "*" OpeningHour : possède
+Space "1" --> "*" SpaceEquipment : contient
+Equipment "1" --> "*" SpaceEquipment : affecte
+
+User "0..1" --> "*" Course : enseigne
+Course "1" --> "*" Team : organise
+Team "1" --> "*" TeamMember : contient
+User "1" --> "*" TeamMember : participe
+
+Course "1" --> "*" TrainingSession : planifie
+User "0..1" --> "*" TrainingSession : anime
+TrainingSession "1" --> "*" TrainingSessionAttendee : inscrit
+User "1" --> "*" TrainingSessionAttendee : assiste
+
+Course "1" --> "*" Assignment : possède
+User "0..1" --> "*" Assignment : crée
+Assignment "1" --> "*" Submission : reçoit
+User "1" --> "*" Submission : soumet
+
+User "1" --> "*" Enrollment : s'inscrit
+Course "1" --> "*" Enrollment : reçoit
+
+User "0..1" --> "*" Association : administre
+Association "1" --> "*" AssociationMember : regroupe
+User "1" --> "*" AssociationMember : adhère
+
+User "1" --> "*" Notification : reçoit
+User "1" --> "*" PrivateMessage : envoie
+User "1" --> "*" PrivateMessage : reçoit
+User "1" --> "*" ForumThread : publie
+ForumThread "1" --> "*" ForumReply : contient
+User "1" --> "*" ForumReply : rédige
+User "0..1" --> "*" ForumReply : valide
+
+AuthService ..> User
+UsersService ..> User
+SpacesService ..> Space
+EquipmentService ..> Equipment
+EquipmentService ..> SpaceEquipment
+ReservationsService ..> Reservation
+ReservationsService ..> Space
+ReservationsService ..> User
+ReservationsService ..> NotificationsService
+CoursesService ..> Course
+CoursesService ..> NotificationsService
+TrainingSessionsService ..> TrainingSession
+TrainingSessionsService ..> TrainingSessionAttendee
+TrainingSessionsService ..> NotificationsService
+AssignmentsService ..> Assignment
+SubmissionsService ..> Submission
+EnrollmentsService ..> Enrollment
+AssociationsService ..> Association
+AssociationsService ..> AssociationMember
+NotificationsService ..> Notification
+CommunicationService ..> PrivateMessage
+CommunicationService ..> ForumThread
+CommunicationService ..> ForumReply
+CommunicationService ..> ReservationManager
+CommunicationService ..> ReservationsService
+
+note bottom of User
+  Les rôles sont modélisés par l'attribut role: UserRole.
+  Le code actuel n'implémente pas d'héritage par sous-classes.
+end note
+
+note bottom of Reservation
+  La validation métier observée dans le projet inclut :
+  - contrôle des chevauchements
+  - vérification des horaires d'ouverture
+  - contrôle du statut de l'espace
+end note
+
+note bottom of CommunicationService
+  Le module de communication couvre :
+  - messagerie privée
+  - forum collaboratif
+  - assistant conversationnel SunSpace
+end note
+
+@enduml

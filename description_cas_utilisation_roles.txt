@@ -1,0 +1,288 @@
+﻿SUNSPACE - DESCRIPTION DETAILLEE DES DIAGRAMMES DE CAS D UTILISATION PAR ROLE
+Date: 2026-04-21
+Base de reference: backend/prisma/schema.prisma + backend/src/routes + backend/src/utils/roles.js
+
+============================================================
+0) CONTEXTE GLOBAL DU SYSTEME
+============================================================
+Le systeme Sunspace permet a des utilisateurs authentifies de:
+- gerer des espaces et equipements,
+- reserver des espaces,
+- suivre des cours/sessions/devoirs,
+- gerer des associations,
+- communiquer (messagerie + forum),
+- recevoir des notifications.
+
+Acteurs principaux:
+- Admin
+- Etudiant
+- Enseignant
+- Professionnel
+- Association
+- Gestionnaire d espace
+
+Acteurs secondaires (externes):
+- Service d authentification JWT
+- Service de notification
+- Systeme de stockage de fichiers (upload)
+
+Notation UML conseillee:
+- <<include>> pour les sous-cas obligatoires (ex: "S authentifier").
+- <<extend>> pour les options conditionnelles (ex: "Valider une reponse" etend "Repondre au forum").
+
+============================================================
+1) CAS D UTILISATION COMMUNS (TOUS LES ROLES)
+============================================================
+UC-COM-01: S authentifier
+- But: acceder aux fonctionnalites protegees.
+- Preconditions: compte existant (sauf inscription).
+- Scenario nominal:
+  1. L utilisateur saisit identifiant et mot de passe.
+  2. Le systeme verifie les credentials.
+  3. Le systeme retourne un JWT et le profil (dont role).
+- Extensions:
+  - Mot de passe oublie -> demande de reinitialisation.
+  - Token invalide/expire -> refus acces.
+- Postconditions: session active.
+
+UC-COM-02: Consulter/mettre a jour son profil
+- But: visualiser ses informations et maintenir son compte.
+- Include: S authentifier.
+
+UC-COM-03: Recevoir et gerer les notifications
+- But: suivre reservations, cours, sessions, messages.
+- Include: S authentifier.
+- Actions: lister, marquer comme lues, supprimer lues.
+
+UC-COM-04: Communiquer
+- But: echanger via messages prives et forum.
+- Include: S authentifier.
+- Actions: envoyer message, lire messages, creer sujet forum, repondre, reagir.
+
+============================================================
+2) ROLE ADMIN
+============================================================
+Objectif metier:
+Piloter la plateforme de bout en bout: utilisateurs, contenus, ressources et gouvernance globale.
+
+Perimetre principal:
+- Gestion des utilisateurs (CRUD complet).
+- Gestion des espaces (CRUD).
+- Gestion des equipements (CRUD).
+- Gestion des associations (CRUD).
+- Gestion des cours, sessions de formation, devoirs (CRUD).
+- Supervision reservations/inscriptions/soumissions.
+
+UC-ADM-01: Gérer les utilisateurs
+- Include: S authentifier.
+- Scenario nominal:
+  1. L admin ouvre la liste utilisateurs.
+  2. Il cree, modifie, consulte ou supprime un utilisateur.
+  3. Le systeme valide role/email/contraintes.
+- Exceptions: email deja utilise, role invalide.
+- Postconditions: annuaire utilisateurs mis a jour.
+
+UC-ADM-02: Administrer les espaces et equipements
+- Include: S authentifier.
+- Description: creation, mise a jour, suppression d espaces; affectation indirecte des ressources; maintenance du catalogue equipements.
+
+UC-ADM-03: Administrer l offre pedagogique
+- Include: S authentifier.
+- Description: creer/modifier/supprimer cours, sessions, devoirs; orchestrer disponibilite et qualite des contenus.
+
+UC-ADM-04: Superviser activite globale
+- Include: Consulter notifications, consulter reservations, consulter inscriptions, consulter soumissions.
+- Resultat: visibilite transverse sur exploitation et pedagogie.
+
+Relations UML recommandees (Admin):
+- "Gerer utilisateurs" <<include>> "Verifier droits".
+- "Administrer offre pedagogique" <<include>> "Publier/mettre a jour contenu".
+
+============================================================
+3) ROLE ETUDIANT
+============================================================
+Objectif metier:
+Consommer les services de la plateforme pour apprendre, reserver des espaces et collaborer.
+
+Perimetre principal:
+- Consulter espaces/equipements.
+- Creer et gerer ses reservations.
+- Consulter cours/sessions/devoirs.
+- S inscrire a des cours et sessions.
+- Soumettre des devoirs.
+- Echanger via messagerie/forum.
+
+UC-ETU-01: Reserver un espace
+- Include: S authentifier, Consulter disponibilite espace.
+- Scenario nominal:
+  1. L etudiant filtre les espaces (capacite, type, horaires, prix).
+  2. Il choisit un intervalle date/heure.
+  3. Il renseigne participants et informations d organisation.
+  4. Le systeme calcule le montant et cree la reservation.
+  5. L etudiant recoit une notification de creation/etat.
+- Extensions:
+  - Conflit horaire -> proposition d autre plage.
+  - Espace indisponible -> annulation du flux.
+- Postconditions: reservation enregistree (souvent PENDING/CONFIRMED selon regles).
+
+UC-ETU-02: Suivre parcours pedagogique
+- Include: Consulter cours, Consulter sessions, S inscrire.
+- Extensions: desinscription si autorisee.
+
+UC-ETU-03: Soumettre un devoir
+- Include: Consulter details devoir.
+- Scenario nominal: depot contenu avant date limite.
+- Extension: retard si "allowLateSubmission" actif.
+- Postconditions: soumission creee et tracable.
+
+UC-ETU-04: Participer au forum
+- Actions: creer discussion, repondre, reagir, consulter notifications forum.
+
+============================================================
+4) ROLE ENSEIGNANT
+============================================================
+Objectif metier:
+Produire et piloter les activites de formation, encadrer les apprenants, et contribuer a l exploitation des ressources.
+
+Perimetre principal:
+- Gestion des cours (CRUD autorise manager).
+- Gestion des sessions de formation (CRUD autorise manager).
+- Gestion des devoirs (CRUD autorise manager).
+- Consultation/gestion de ressources (espaces/equipements selon routes).
+- Suivi apprenants (inscriptions, soumissions).
+
+UC-ENS-01: Gerer un cours
+- Include: S authentifier.
+- Scenario nominal:
+  1. L enseignant cree/modifie un cours (titre, niveau, prix, statut).
+  2. Il publie le cours pour inscription.
+  3. Le systeme notifie les utilisateurs cibles.
+- Postconditions: cours disponible et versionne.
+
+UC-ENS-02: Planifier une session de formation
+- Include: Gerer cours.
+- Scenario nominal: definir type, dates, capacite, lien reunion, notes.
+- Extensions: depassement capacite, annulation session.
+
+UC-ENS-03: Gerer les devoirs et evaluation
+- Include: Creer devoir, consulter soumissions.
+- Extension: adaptation barème/criteria avant cloture.
+
+UC-ENS-04: Utiliser les espaces/equipements pedagogiques
+- Description: creation/mise a jour possible pour support logistique des formations (selon autorisations manager).
+
+============================================================
+5) ROLE PROFESSIONNEL
+============================================================
+Objectif metier:
+Utiliser la plateforme pour activites professionnelles (formation, reservation, equipements, collaboration).
+
+Perimetre principal:
+- Consulter et reserver des espaces.
+- Gerer equipements (CRUD autorise).
+- Contribuer aux cours/sessions/devoirs (roles manager sur certaines routes).
+- Participer a la communication collaborative.
+
+UC-PRO-01: Organiser une activite professionnelle
+- Include: Reserver espace, Selectionner equipements, Notifier participants.
+- Scenario nominal:
+  1. Le professionnel cree son besoin (date, format, capacite).
+  2. Il reserve l espace et ajuste les ressources.
+  3. Il diffuse les informations via messagerie/forum.
+- Postconditions: activite planifiee avec ressources associees.
+
+UC-PRO-02: Gerer le parc equipement
+- Actions: ajouter, modifier, supprimer equipement; suivre disponibilite et etat.
+
+UC-PRO-03: Participer a l ecosysteme formation
+- Actions: consulter/creer contenus selon droits manager; interagir avec apprenants/enseignants.
+
+============================================================
+6) ROLE ASSOCIATION
+============================================================
+Objectif metier:
+Structurer la vie associative (membres, budget, activites, formations, communication).
+
+Perimetre principal:
+- Creer et administrer une association (avec controles d autorisation).
+- Mettre a jour informations et budget.
+- Gerer membres (via vues et flux associes).
+- Organiser formations/activites associatives.
+- Coordonner communication de groupe.
+
+UC-ASSO-01: Creer une association
+- Include: S authentifier.
+- Preconditions: utilisateur autorise (role Association ou manager selon regles).
+- Scenario nominal: saisie des metadonnees (nom, contact, budget, devise, admin, logo).
+
+UC-ASSO-02: Gérer budget et informations association
+- Include: Consulter association.
+- Extensions: tentative de modification non autorisee (refus).
+- Postconditions: donnees association mises a jour et historisees.
+
+UC-ASSO-03: Gérer membres et activites
+- Actions: suivi membres, coordination evenements/formations, communication interne.
+
+============================================================
+7) ROLE GESTIONNAIRE D ESPACE
+============================================================
+Objectif metier:
+Assurer la disponibilite, la qualite et l exploitation operationnelle des espaces.
+
+Perimetre principal:
+- Gestion des espaces (CRUD autorise).
+- Gestion des equipements (CRUD autorise).
+- Contribution aux modules cours/sessions/devoirs (role manager).
+- Suivi reservations et ajustements operationnels.
+
+UC-GES-01: Configurer le catalogue d espaces
+- Include: S authentifier.
+- Donnees gerees: type, capacite, dimensions, statut, tarification, horaires, options (24h, coworking, limitations), image.
+- Postconditions: espace publiable/reservable avec regles claires.
+
+UC-GES-02: Gérer disponibilite et maintenance
+- Include: Mettre a jour statut espace/equipement.
+- Extensions: indisponibilite temporaire, maintenance planifiee.
+
+UC-GES-03: Accompagner le cycle de reservation
+- Actions: visualiser demandes, ajuster contraintes, coordonner resolution de conflits de planning.
+
+============================================================
+8) RELATIONS TRANSVERSES POUR DIAGRAMMES UML
+============================================================
+Relations <<include>> conseillees:
+- "Reserver un espace" <<include>> "Verifier disponibilite".
+- "Reserver un espace" <<include>> "Calculer montant".
+- "Soumettre devoir" <<include>> "Verifier date limite".
+- "Creer session" <<include>> "Verifier capacite".
+- "Mettre a jour role utilisateur" <<include>> "Verifier autorisation".
+
+Relations <<extend>> conseillees:
+- "Reserver un espace" <<extend>> "Annuler reservation".
+- "Participer forum" <<extend>> "Valider reponse" (selon droits).
+- "Consulter notifications" <<extend>> "Marquer tout comme lu".
+
+Generalisation d acteurs possible:
+- Acteur parent: "Utilisateur authentifie".
+- Acteurs enfants: Admin, Etudiant, Enseignant, Professionnel, Association, Gestionnaire d espace.
+
+============================================================
+9) CONTRAINTES ET REGLES METIER A AFFICHER DANS LES DIAGRAMMES
+============================================================
+- Toute action protegee requiert authentification JWT.
+- Les actions CRUD sensibles sont limitees par role (requireRole).
+- Les roles "manager" incluent: Admin, Enseignant, Professionnel, Association, Gestionnaire d espace.
+- L Etudiant est principalement consommateur (reservation, apprentissage, soumission, communication).
+- Les changements critiques doivent produire notifications quand applicable.
+- Les objets majeurs traces: User, Space, Equipment, Reservation, Course, TrainingSession, Assignment, Submission, Association, Notification.
+
+============================================================
+10) CONSEIL DE MISE EN PAGE (LIVRABLE UML)
+============================================================
+Pour chaque role, creer un diagramme avec:
+- 1 acteur principal,
+- 5 a 8 cas d utilisation max (lisibilite),
+- regroupement par packages: Auth, Ressources, Pedagogie, Communication, Notifications,
+- notes UML pour preconditions et postconditions critiques.
+
+FIN
