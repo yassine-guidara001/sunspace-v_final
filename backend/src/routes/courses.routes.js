@@ -12,6 +12,9 @@ const managerRoles = MANAGER_ROLES;
 // GET /api/courses
 router.get('/', authMiddleware, coursesController.getAllCourses);
 
+// GET /api/courses/popular
+router.get('/popular', authMiddleware, coursesController.getPopularCourses);
+
 // GET /api/courses/:id
 router.get('/:id', authMiddleware, coursesController.getCourseById);
 

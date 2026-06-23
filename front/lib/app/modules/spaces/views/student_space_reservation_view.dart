@@ -131,7 +131,11 @@ class _StudentSpaceReservationViewState
 
   Widget _buildPageTitle() {
     final width = MediaQuery.of(context).size.width;
-    final titleSize = width < 900 ? 34.0 : 46.0;
+    final titleSize = width < 520
+        ? 18.0
+        : width < 900
+            ? 28.0
+            : 46.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,13 +155,17 @@ class _StudentSpaceReservationViewState
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              'Finaliser votre reservation',
-              style: TextStyle(
-                fontSize: titleSize,
-                height: 1.0,
-                fontWeight: FontWeight.w800,
-                color: const Color(0xFF0F172A),
+            Expanded(
+              child: Text(
+                'Finaliser votre reservation',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: titleSize,
+                  height: 1.0,
+                  fontWeight: FontWeight.w800,
+                  color: const Color(0xFF0F172A),
+                ),
               ),
             ),
           ],

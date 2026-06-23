@@ -473,13 +473,15 @@ class _CommunicationViewState extends State<CommunicationView>
         'welcome':
             'Bienvenue étudiant! Je peux vous aider à planifier vos réservations, suivre vos cours publiés et repérer les devoirs actifs. Que souhaitez-vous faire en priorité?',
         'questions': const <String>[
+          'Quels sont mes cours en cours ?',
+          'Quels devoirs dois-je rendre bientot ?',
+          'Quelles sont mes prochaines sessions ?',
           'Voir les espaces disponibles aujourd hui',
           'Réserver une salle d étude',
           'Donner les cours publiés',
           'Donner les sessions publiées par les enseignants',
           'Donner les devoirs publiés',
           'Donner les sessions de formation en ligne disponibles',
-          'Consulter le catalogue de formations',
         ],
       },
       AssistantProfile.enseignant: {
@@ -488,13 +490,14 @@ class _CommunicationViewState extends State<CommunicationView>
         'title': 'Espace Enseignant',
         'subtitle': 'Pilotage de vos cours, devoirs et inscriptions',
         'welcome':
-            'Bienvenue enseignant! Je peux vous aider a suivre vos cours, vos devoirs et la dynamique de vos classes. Que souhaitez-vous analyser en priorite?',
+            'Bienvenue enseignant! Je peux vous aider a suivre vos cours actifs, vos prochaines sessions, vos inscriptions et les remises de devoirs. Que souhaitez-vous analyser en priorite?',
         'questions': const <String>[
+          'Quels sont mes cours actifs ?',
+          'Quelles sont mes prochaines sessions ?',
           'Quelle est la liste des etudiants inscrits a nos cours ?',
           'Y a-t-il des etudiants qui ont soumis des devoirs ?',
           'Planifier une session de formation',
           'Voir les espaces disponibles',
-          'Donner les cours publies',
           'Consulter les inscriptions',
         ],
       },
@@ -1573,12 +1576,12 @@ class _CommunicationViewState extends State<CommunicationView>
                         _buildTopBar(context, contentIsCompact || hideSidebar),
                         Expanded(
                           child: Padding(
-                            padding: EdgeInsets.all(contentIsCompact ? 12 : 24),
+                            padding: EdgeInsets.all(contentIsCompact ? 14 : 24),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _buildHeader(contentIsCompact),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 18),
                                 Container(
                                   decoration: BoxDecoration(
                                     color: Colors.white.withValues(alpha: 0.96),
@@ -1619,7 +1622,7 @@ class _CommunicationViewState extends State<CommunicationView>
                                     ],
                                   ),
                                 ),
-                                const SizedBox(height: 16),
+                                const SizedBox(height: 18),
                                 if (_errorMessage.trim().isNotEmpty)
                                   Padding(
                                     padding: const EdgeInsets.only(bottom: 12),
@@ -1745,7 +1748,7 @@ class _CommunicationViewState extends State<CommunicationView>
 
     return Container(
       width: double.infinity,
-      padding: EdgeInsets.all(isCompact ? 12 : 14),
+      padding: EdgeInsets.all(isCompact ? 10 : 14),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF0F172A), Color(0xFF1D4ED8)],
@@ -1783,21 +1786,21 @@ class _CommunicationViewState extends State<CommunicationView>
                         style: TextStyle(
                           color: Colors.white.withOpacity(0.95),
                           fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                          fontSize: isCompact ? 11 : 12,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 8),
-                    const Text(
+                    SizedBox(height: isCompact ? 6 : 8),
+                    Text(
                       'Communication',
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 24,
+                        fontSize: isCompact ? 18 : 24,
                         fontWeight: FontWeight.w800,
                         height: 1.05,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: isCompact ? 4 : 6),
                     Text(
                       _isTeacher
                           ? 'Centralisez les échanges avec vos apprenants, suivez les réponses et gardez le forum actif.'
@@ -1805,6 +1808,7 @@ class _CommunicationViewState extends State<CommunicationView>
                       style: TextStyle(
                         color: Colors.white.withOpacity(0.85),
                         fontWeight: FontWeight.w500,
+                        fontSize: isCompact ? 13 : 14,
                         height: 1.35,
                       ),
                     ),
@@ -1846,25 +1850,28 @@ class _CommunicationViewState extends State<CommunicationView>
               ],
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: isCompact ? 10 : 12),
           Wrap(
-            spacing: 10,
-            runSpacing: 10,
+            spacing: isCompact ? 8 : 10,
+            runSpacing: isCompact ? 8 : 10,
             children: [
               _buildMetricCard(
                 icon: Icons.mark_chat_unread_outlined,
                 label: 'Messages',
                 value: '$messageCount',
+                isCompact: isCompact,
               ),
               _buildMetricCard(
                 icon: Icons.forum_outlined,
                 label: 'Discussions',
                 value: '$threadCount',
+                isCompact: isCompact,
               ),
               _buildMetricCard(
                 icon: Icons.people_outline,
                 label: 'Contacts',
                 value: '$contactCount',
+                isCompact: isCompact,
               ),
             ],
           ),
@@ -1877,43 +1884,44 @@ class _CommunicationViewState extends State<CommunicationView>
     required IconData icon,
     required String label,
     required String value,
+    bool isCompact = false,
   }) {
     return Container(
-      width: 140,
-      padding: const EdgeInsets.all(10),
+      width: isCompact ? 116 : 140,
+      padding: EdgeInsets.all(isCompact ? 8 : 10),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(isCompact ? 14 : 18),
         border: Border.all(color: Colors.white.withOpacity(0.12)),
       ),
       child: Row(
         children: [
           Container(
-            height: 34,
-            width: 34,
+            height: isCompact ? 30 : 34,
+            width: isCompact ? 30 : 34,
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.16),
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(isCompact ? 10 : 12),
             ),
-            child: Icon(icon, color: Colors.white),
+            child: Icon(icon, color: Colors.white, size: isCompact ? 18 : 22),
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: isCompact ? 8 : 10),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: isCompact ? 14 : 16,
                 ),
               ),
               Text(
                 label,
                 style: TextStyle(
                   color: Colors.white.withOpacity(0.75),
-                  fontSize: 10,
+                  fontSize: isCompact ? 9 : 10,
                 ),
               ),
             ],
@@ -1984,7 +1992,7 @@ class _CommunicationViewState extends State<CommunicationView>
     }
 
     final recipientCard = Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: _surfaceDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2044,7 +2052,7 @@ class _CommunicationViewState extends State<CommunicationView>
     );
 
     final conversationCard = Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: _surfaceDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -2105,7 +2113,7 @@ class _CommunicationViewState extends State<CommunicationView>
     );
 
     final composerCard = Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: _border),
@@ -2171,7 +2179,7 @@ class _CommunicationViewState extends State<CommunicationView>
     );
 
     final messagesCard = Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: Colors.white,
         border: Border.all(color: _border),
@@ -2280,12 +2288,12 @@ class _CommunicationViewState extends State<CommunicationView>
             child: Column(
               children: [
                 recipientCard,
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 conversationCard,
-                const SizedBox(height: 12),
+                const SizedBox(height: 14),
                 composerCard,
-                const SizedBox(height: 12),
-                SizedBox(height: 420, child: messagesCard),
+                const SizedBox(height: 14),
+                SizedBox(height: 440, child: messagesCard),
               ],
             ),
           );
@@ -2318,7 +2326,7 @@ class _CommunicationViewState extends State<CommunicationView>
 
   Widget _buildForumTab() {
     final publishCard = Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: _surfaceDecoration(),
       child: SingleChildScrollView(
         child: Column(
@@ -2472,445 +2480,418 @@ class _CommunicationViewState extends State<CommunicationView>
       ),
     );
 
-    final discussionsCard = Container(
-      padding: const EdgeInsets.all(18),
-      decoration: _surfaceDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildSectionHeader(
-            'Discussions récentes',
-            'Vue thread style conversation: statut, réponses, validation et réactions.',
-            Icons.forum_outlined,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    final discussionsList = _threads.isEmpty
+        ? const Center(
+            child: Text(
+              'Aucune discussion disponible',
+              style: TextStyle(color: Color(0xFF94A3B8)),
+            ),
+          )
+        : ListView.separated(
+            itemCount: _threads.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 10),
+            itemBuilder: (_, index) {
+              final thread = _threads[index];
+              final replies = (thread['replies'] as List<dynamic>? ?? const [])
+                  .cast<dynamic>();
+              final tags = (thread['tags'] as List<dynamic>? ?? const [])
+                  .map((e) => e.toString())
+                  .toList();
+              final selected = _replyThreadId == thread['id'];
+              final threadAuthor = thread['author'] as Map<String, dynamic>?;
+              final threadStatus =
+                  (thread['status'] ?? 'OPEN').toString().toUpperCase();
+              final threadDate =
+                  DateTime.tryParse(thread['createdAt']?.toString() ?? '')
+                      ?.toLocal();
+
+              return Container(
+                padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF8FAFC),
-                  borderRadius: BorderRadius.circular(999),
+                  color: selected
+                      ? const Color(0xFFEAF2FF)
+                      : const Color(0xFFF8FAFC),
+                  borderRadius: BorderRadius.circular(16),
                   border: Border.all(color: _border),
                 ),
-                child: Text(
-                  '${_threads.length} discussion(s)',
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF475569),
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              OutlinedButton.icon(
-                onPressed:
-                    _isCleaningForumThreads ? null : _cleanupOldForumThreads,
-                icon: _isCleaningForumThreads
-                    ? const SizedBox(
-                        width: 14,
-                        height: 14,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.delete_sweep_outlined, size: 16),
-                label: const Text('Nettoyer forum'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF334155),
-                  side: const BorderSide(color: _border),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: _threads.isEmpty
-                ? const Center(
-                    child: Text(
-                      'Aucune discussion disponible',
-                      style: TextStyle(color: Color(0xFF94A3B8)),
-                    ),
-                  )
-                : ListView.separated(
-                    itemCount: _threads.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, index) {
-                      final thread = _threads[index];
-                      final replies =
-                          (thread['replies'] as List<dynamic>? ?? const [])
-                              .cast<dynamic>();
-                      final tags =
-                          (thread['tags'] as List<dynamic>? ?? const [])
-                              .map((e) => e.toString())
-                              .toList();
-                      final selected = _replyThreadId == thread['id'];
-                      final threadAuthor =
-                          thread['author'] as Map<String, dynamic>?;
-                      final threadStatus =
-                          (thread['status'] ?? 'OPEN').toString().toUpperCase();
-                      final threadDate = DateTime.tryParse(
-                              thread['createdAt']?.toString() ?? '')
-                          ?.toLocal();
-
-                      return Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: selected
-                              ? const Color(0xFFEAF2FF)
-                              : const Color(0xFFF8FAFC),
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: _border),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            thread['title'].toString(),
+                            style: const TextStyle(
+                                fontWeight: FontWeight.w800, fontSize: 15),
+                          ),
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Expanded(
-                                  child: Text(
-                                    thread['title'].toString(),
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 15),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: _statusColor(threadStatus)
-                                        .withValues(alpha: 0.14),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    _statusLabel(threadStatus),
-                                    style: TextStyle(
-                                        color: _statusColor(threadStatus),
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w700),
-                                  ),
-                                ),
-                              ],
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: _statusColor(threadStatus)
+                                .withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            _statusLabel(threadStatus),
+                            style: TextStyle(
+                                color: _statusColor(threadStatus),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        if (threadAuthor != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 8, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _roleColor(
+                                      _roleLabelFromValue(threadAuthor['role']))
+                                  .withValues(alpha: 0.14),
+                              borderRadius: BorderRadius.circular(999),
                             ),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 8,
+                            child: Text(
+                              '${threadAuthor['username']} · ${_roleLabelFromValue(threadAuthor['role'])}',
+                              style: TextStyle(
+                                color: _roleColor(
+                                    _roleLabelFromValue(threadAuthor['role'])),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 8, vertical: 4),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF1F5F9),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            _formatDate(threadDate),
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Color(0xFF64748B),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      thread['body'].toString(),
+                      style: const TextStyle(
+                        color: Color(0xFF334155),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: tags
+                          .map((tag) => Chip(
+                                label: Text(tag),
+                                backgroundColor: Colors.white,
+                                side: const BorderSide(color: _border),
+                                materialTapTargetSize:
+                                    MaterialTapTargetSize.shrinkWrap,
+                                visualDensity: VisualDensity.compact,
+                              ))
+                          .toList(),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${replies.length} réponse(s)',
+                      style: const TextStyle(
+                          color: Color(0xFF64748B), fontSize: 12),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_isTeacher)
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final option in const <String>[
+                            'OPEN',
+                            'EN_ATTENTE',
+                            'RESOLU'
+                          ])
+                            ChoiceChip(
+                              label: Text(_statusLabel(option)),
+                              selected: threadStatus == option,
+                              onSelected: _isUpdatingStatus
+                                  ? null
+                                  : (_) => _updateThreadStatus(
+                                      thread['id'] as int, option),
+                            ),
+                        ],
+                      ),
+                    const SizedBox(height: 10),
+                    if (replies.isEmpty)
+                      const Text(
+                        'Aucune réponse pour le moment.',
+                        style:
+                            TextStyle(color: Color(0xFF94A3B8), fontSize: 12),
+                      )
+                    else
+                      Column(
+                        children: replies.map((rawReply) {
+                          final reply = Map<String, dynamic>.from(
+                            rawReply as Map,
+                          );
+                          final replyId = (reply['id'] as num?)?.toInt();
+                          final replyAuthor =
+                              reply['author'] as Map<String, dynamic>?;
+                          final validated = reply['isValidated'] == true;
+                          final validatedBy =
+                              reply['validatedBy'] as Map<String, dynamic>?;
+                          final createdAt = DateTime.tryParse(
+                                  reply['createdAt']?.toString() ?? '')
+                              ?.toLocal();
+                          final likeCount =
+                              (reply['likeCount'] as num?)?.toInt() ?? 0;
+                          final helpfulCount =
+                              (reply['helpfulCount'] as num?)?.toInt() ?? 0;
+
+                          return Container(
+                            width: double.infinity,
+                            margin: const EdgeInsets.only(top: 8),
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: _border),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                if (threadAuthor != null)
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                        horizontal: 8, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: _roleColor(_roleLabelFromValue(
-                                              threadAuthor['role']))
-                                          .withValues(alpha: 0.14),
-                                      borderRadius: BorderRadius.circular(999),
-                                    ),
-                                    child: Text(
-                                      '${threadAuthor['username']} · ${_roleLabelFromValue(threadAuthor['role'])}',
-                                      style: TextStyle(
-                                        color: _roleColor(_roleLabelFromValue(
-                                            threadAuthor['role'])),
-                                        fontSize: 11,
-                                        fontWeight: FontWeight.w700,
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Wrap(
+                                        spacing: 8,
+                                        runSpacing: 8,
+                                        children: [
+                                          Text(
+                                            replyAuthor?['username']
+                                                    ?.toString() ??
+                                                'Utilisateur',
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 13,
+                                            ),
+                                          ),
+                                          Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 3),
+                                            decoration: BoxDecoration(
+                                              color: _roleColor(
+                                                      _roleLabelFromValue(
+                                                          replyAuthor?['role']))
+                                                  .withValues(alpha: 0.14),
+                                              borderRadius:
+                                                  BorderRadius.circular(999),
+                                            ),
+                                            child: Text(
+                                              _roleLabelFromValue(
+                                                  replyAuthor?['role']),
+                                              style: TextStyle(
+                                                color: _roleColor(
+                                                    _roleLabelFromValue(
+                                                        replyAuthor?['role'])),
+                                                fontSize: 11,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 8, vertical: 4),
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFF1F5F9),
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: Text(
-                                    _formatDate(threadDate),
-                                    style: const TextStyle(
-                                      fontSize: 11,
-                                      color: Color(0xFF64748B),
+                                    Text(
+                                      _formatDate(createdAt),
+                                      style: const TextStyle(
+                                        color: Color(0xFF94A3B8),
+                                        fontSize: 11,
+                                      ),
                                     ),
-                                  ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  reply['body']?.toString() ?? '',
+                                  style: const TextStyle(height: 1.35),
+                                ),
+                                const SizedBox(height: 8),
+                                Wrap(
+                                  spacing: 8,
+                                  runSpacing: 8,
+                                  children: [
+                                    OutlinedButton.icon(
+                                      onPressed: replyId == null ||
+                                              _reactingKey == '$replyId:LIKE'
+                                          ? null
+                                          : () =>
+                                              _reactToReply(replyId, 'LIKE'),
+                                      icon: const Icon(
+                                          Icons.thumb_up_alt_outlined,
+                                          size: 15),
+                                      label: Text('Like $likeCount'),
+                                    ),
+                                    OutlinedButton.icon(
+                                      onPressed: replyId == null ||
+                                              _reactingKey == '$replyId:HELPFUL'
+                                          ? null
+                                          : () =>
+                                              _reactToReply(replyId, 'HELPFUL'),
+                                      icon: const Icon(Icons.star_border,
+                                          size: 15),
+                                      label: Text('Helpful $helpfulCount'),
+                                    ),
+                                    if (_isTeacher)
+                                      ElevatedButton.icon(
+                                        onPressed: (replyId == null ||
+                                                validated ||
+                                                _validatingReplyId == replyId)
+                                            ? null
+                                            : () => _validateReply(replyId),
+                                        icon: _validatingReplyId == replyId
+                                            ? const SizedBox(
+                                                width: 12,
+                                                height: 12,
+                                                child:
+                                                    CircularProgressIndicator(
+                                                        strokeWidth: 2,
+                                                        color: Colors.white),
+                                              )
+                                            : const Icon(
+                                                Icons.verified_outlined,
+                                                size: 15),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor:
+                                              const Color(0xFF16A34A),
+                                          foregroundColor: Colors.white,
+                                          elevation: 0,
+                                        ),
+                                        label:
+                                            const Text('Valider cette réponse'),
+                                      ),
+                                    if (validated)
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                            horizontal: 10, vertical: 6),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFDCFCE7),
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                              color: const Color(0xFF86EFAC)),
+                                        ),
+                                        child: Text(
+                                          validatedBy == null
+                                              ? 'Réponse validée par l’enseignant'
+                                              : 'Réponse validée par ${validatedBy['username']}',
+                                          style: const TextStyle(
+                                            color: Color(0xFF166534),
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                  ],
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              thread['body'].toString(),
-                              style: const TextStyle(
-                                color: Color(0xFF334155),
-                                height: 1.35,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 6,
-                              runSpacing: 6,
-                              children: tags
-                                  .map((tag) => Chip(
-                                        label: Text(tag),
-                                        backgroundColor: Colors.white,
-                                        side: const BorderSide(color: _border),
-                                        materialTapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap,
-                                        visualDensity: VisualDensity.compact,
-                                      ))
-                                  .toList(),
-                            ),
-                            const SizedBox(height: 6),
-                            Text(
-                              '${replies.length} réponse(s)',
-                              style: const TextStyle(
-                                  color: Color(0xFF64748B), fontSize: 12),
-                            ),
-                            const SizedBox(height: 10),
-                            if (_isTeacher)
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: [
-                                  for (final option in const <String>[
-                                    'OPEN',
-                                    'EN_ATTENTE',
-                                    'RESOLU'
-                                  ])
-                                    ChoiceChip(
-                                      label: Text(_statusLabel(option)),
-                                      selected: threadStatus == option,
-                                      onSelected: _isUpdatingStatus
-                                          ? null
-                                          : (_) => _updateThreadStatus(
-                                              thread['id'] as int, option),
-                                    ),
-                                ],
-                              ),
-                            const SizedBox(height: 10),
-                            if (replies.isEmpty)
-                              const Text(
-                                'Aucune réponse pour le moment.',
-                                style: TextStyle(
-                                    color: Color(0xFF94A3B8), fontSize: 12),
-                              )
-                            else
-                              Column(
-                                children: replies.map((rawReply) {
-                                  final reply = Map<String, dynamic>.from(
-                                    rawReply as Map,
-                                  );
-                                  final replyId =
-                                      (reply['id'] as num?)?.toInt();
-                                  final replyAuthor =
-                                      reply['author'] as Map<String, dynamic>?;
-                                  final validated =
-                                      reply['isValidated'] == true;
-                                  final validatedBy = reply['validatedBy']
-                                      as Map<String, dynamic>?;
-                                  final createdAt = DateTime.tryParse(
-                                          reply['createdAt']?.toString() ?? '')
-                                      ?.toLocal();
-                                  final likeCount =
-                                      (reply['likeCount'] as num?)?.toInt() ??
-                                          0;
-                                  final helpfulCount =
-                                      (reply['helpfulCount'] as num?)
-                                              ?.toInt() ??
-                                          0;
+                          );
+                        }).toList(),
+                      ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () {
+                          setState(() {
+                            _replyThreadId = thread['id'] as int?;
+                          });
+                        },
+                        child: const Text('Répondre à cette discussion'),
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
 
-                                  return Container(
-                                    width: double.infinity,
-                                    margin: const EdgeInsets.only(top: 8),
-                                    padding: const EdgeInsets.all(12),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(color: _border),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Wrap(
-                                                spacing: 8,
-                                                runSpacing: 8,
-                                                children: [
-                                                  Text(
-                                                    replyAuthor?['username']
-                                                            ?.toString() ??
-                                                        'Utilisateur',
-                                                    style: const TextStyle(
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      fontSize: 13,
-                                                    ),
-                                                  ),
-                                                  Container(
-                                                    padding: const EdgeInsets
-                                                        .symmetric(
-                                                        horizontal: 8,
-                                                        vertical: 3),
-                                                    decoration: BoxDecoration(
-                                                      color: _roleColor(
-                                                              _roleLabelFromValue(
-                                                                  replyAuthor?[
-                                                                      'role']))
-                                                          .withValues(
-                                                              alpha: 0.14),
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              999),
-                                                    ),
-                                                    child: Text(
-                                                      _roleLabelFromValue(
-                                                          replyAuthor?['role']),
-                                                      style: TextStyle(
-                                                        color: _roleColor(
-                                                            _roleLabelFromValue(
-                                                                replyAuthor?[
-                                                                    'role'])),
-                                                        fontSize: 11,
-                                                        fontWeight:
-                                                            FontWeight.w700,
-                                                      ),
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                            Text(
-                                              _formatDate(createdAt),
-                                              style: const TextStyle(
-                                                color: Color(0xFF94A3B8),
-                                                fontSize: 11,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Text(
-                                          reply['body']?.toString() ?? '',
-                                          style: const TextStyle(height: 1.35),
-                                        ),
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          spacing: 8,
-                                          runSpacing: 8,
-                                          children: [
-                                            OutlinedButton.icon(
-                                              onPressed: replyId == null ||
-                                                      _reactingKey ==
-                                                          '$replyId:LIKE'
-                                                  ? null
-                                                  : () => _reactToReply(
-                                                      replyId, 'LIKE'),
-                                              icon: const Icon(
-                                                  Icons.thumb_up_alt_outlined,
-                                                  size: 15),
-                                              label: Text('Like $likeCount'),
-                                            ),
-                                            OutlinedButton.icon(
-                                              onPressed: replyId == null ||
-                                                      _reactingKey ==
-                                                          '$replyId:HELPFUL'
-                                                  ? null
-                                                  : () => _reactToReply(
-                                                      replyId, 'HELPFUL'),
-                                              icon: const Icon(
-                                                  Icons.star_border,
-                                                  size: 15),
-                                              label:
-                                                  Text('Helpful $helpfulCount'),
-                                            ),
-                                            if (_isTeacher)
-                                              ElevatedButton.icon(
-                                                onPressed: (replyId == null ||
-                                                        validated ||
-                                                        _validatingReplyId ==
-                                                            replyId)
-                                                    ? null
-                                                    : () =>
-                                                        _validateReply(replyId),
-                                                icon: _validatingReplyId ==
-                                                        replyId
-                                                    ? const SizedBox(
-                                                        width: 12,
-                                                        height: 12,
-                                                        child:
-                                                            CircularProgressIndicator(
-                                                                strokeWidth: 2,
-                                                                color: Colors
-                                                                    .white),
-                                                      )
-                                                    : const Icon(
-                                                        Icons.verified_outlined,
-                                                        size: 15),
-                                                style: ElevatedButton.styleFrom(
-                                                  backgroundColor:
-                                                      const Color(0xFF16A34A),
-                                                  foregroundColor: Colors.white,
-                                                  elevation: 0,
-                                                ),
-                                                label: const Text(
-                                                    'Valider cette réponse'),
-                                              ),
-                                            if (validated)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 6),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      const Color(0xFFDCFCE7),
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                          999),
-                                                  border: Border.all(
-                                                      color: const Color(
-                                                          0xFF86EFAC)),
-                                                ),
-                                                child: Text(
-                                                  validatedBy == null
-                                                      ? 'Réponse validée par l’enseignant'
-                                                      : 'Réponse validée par ${validatedBy['username']}',
-                                                  style: const TextStyle(
-                                                    color: Color(0xFF166534),
-                                                    fontSize: 11,
-                                                    fontWeight: FontWeight.w700,
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }).toList(),
-                              ),
-                            const SizedBox(height: 8),
-                            SizedBox(
-                              width: double.infinity,
-                              child: OutlinedButton(
-                                onPressed: () {
-                                  setState(() {
-                                    _replyThreadId = thread['id'] as int?;
-                                  });
-                                },
-                                child:
-                                    const Text('Répondre à cette discussion'),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+    Widget buildDiscussionsCard({required bool stacked}) {
+      return Container(
+        padding: const EdgeInsets.all(20),
+        decoration: _surfaceDecoration(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildSectionHeader(
+              'Discussions récentes',
+              'Vue thread style conversation: statut, réponses, validation et réactions.',
+              Icons.forum_outlined,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: _border),
                   ),
-          ),
-        ],
-      ),
-    );
+                  child: Text(
+                    '${_threads.length} discussion(s)',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                OutlinedButton.icon(
+                  onPressed:
+                      _isCleaningForumThreads ? null : _cleanupOldForumThreads,
+                  icon: _isCleaningForumThreads
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.delete_sweep_outlined, size: 16),
+                  label: const Text('Nettoyer forum'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF334155),
+                    side: const BorderSide(color: _border),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (stacked)
+              SizedBox(height: 360, child: discussionsList)
+            else
+              Expanded(child: discussionsList),
+          ],
+        ),
+      );
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -2918,7 +2899,7 @@ class _CommunicationViewState extends State<CommunicationView>
         final useStackedReplyForm = constraints.maxWidth < 1180;
 
         final replyForm = Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(20),
           decoration: _surfaceDecoration(),
           child: useStackedReplyForm
               ? Column(
@@ -3051,25 +3032,34 @@ class _CommunicationViewState extends State<CommunicationView>
 
         return Column(
           children: [
-            Expanded(
-              child: isNarrow
-                  ? Column(
-                      children: [
-                        Expanded(child: publishCard),
-                        const SizedBox(height: 12),
-                        Expanded(child: discussionsCard),
-                      ],
-                    )
-                  : Row(
-                      children: [
-                        Expanded(flex: 3, child: publishCard),
-                        const SizedBox(width: 12),
-                        Expanded(flex: 4, child: discussionsCard),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 12),
-            replyForm,
+            if (isNarrow)
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      publishCard,
+                      const SizedBox(height: 14),
+                      buildDiscussionsCard(stacked: true),
+                      const SizedBox(height: 14),
+                      replyForm,
+                    ],
+                  ),
+                ),
+              )
+            else ...[
+              Expanded(
+                child: Row(
+                  children: [
+                    Expanded(flex: 3, child: publishCard),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        flex: 4, child: buildDiscussionsCard(stacked: false)),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              replyForm,
+            ],
           ],
         );
       },

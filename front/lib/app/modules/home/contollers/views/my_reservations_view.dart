@@ -56,7 +56,7 @@ class _MyReservationsViewState extends State<MyReservationsView> {
     }
   }
 
-  int get _total => _all.length;
+  int get _total => _all.where((r) => !_isCancelled(r)).length;
   int get _confirmed =>
       _all.where((r) => _statusOf(r).toLowerCase().contains('confirm')).length;
   int get _pending =>
@@ -98,9 +98,10 @@ class _MyReservationsViewState extends State<MyReservationsView> {
 
   void _applyFilter() {
     final q = _search.toLowerCase();
+    final visibleReservations = _all.where((r) => !_isCancelled(r)).toList();
     _filtered.assignAll(q.isEmpty
-        ? _all
-        : _all
+        ? visibleReservations
+        : visibleReservations
             .where((r) => _spaceNameOf(r).toLowerCase().contains(q))
             .toList());
   }
@@ -113,6 +114,11 @@ class _MyReservationsViewState extends State<MyReservationsView> {
 
   String _statusOf(Map<String, dynamic> r) =>
       r['mystatus']?.toString() ?? r['status']?.toString() ?? 'En_attente';
+
+  bool _isCancelled(Map<String, dynamic> r) {
+    final status = _statusOf(r).toLowerCase();
+    return status.contains('annul') || status.contains('cancel');
+  }
 
   String _startDateOf(Map<String, dynamic> r) {
     final raw = r['start_datetime'] ?? '';

@@ -1,0 +1,166 @@
+@startuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+  BackgroundColor White
+  BorderColor Black
+}
+
+title Sunspace - Diagramme global de cas d'utilisation
+
+actor "Utilisateur authentifie" as User
+actor Admin
+actor Etudiant
+actor Enseignant
+actor Professionnel
+actor Association
+actor "Gestionnaire d'espace" as Gestionnaire
+
+actor "Service JWT" as JWT
+actor "Service de notification" as NotificationService
+actor "Stockage de fichiers" as FileStorage
+
+User <|-- Admin
+User <|-- Etudiant
+User <|-- Enseignant
+User <|-- Professionnel
+User <|-- Association
+User <|-- Gestionnaire
+
+rectangle "Systeme Sunspace" {
+  package "Auth & Profil" {
+    usecase "S'authentifier" as UC_Login
+    usecase "Consulter / mettre a jour\nson profil" as UC_Profile
+    usecase "Verifier droits /\nautorisation" as UC_Rights
+  }
+
+  package "Communication & Notifications" {
+    usecase "Communiquer\n(messages + forum)" as UC_Communicate
+    usecase "Participer au forum" as UC_Forum
+    usecase "Recevoir et gerer\nles notifications" as UC_Notifications
+    usecase "Marquer tout comme lu" as UC_MarkAllRead
+    usecase "Valider une reponse" as UC_ValidateReply
+  }
+
+  package "Ressources & Reservations" {
+    usecase "Consulter espaces /\nequipements" as UC_ViewResources
+    usecase "Reserver un espace" as UC_BookSpace
+    usecase "Verifier disponibilite" as UC_CheckAvailability
+    usecase "Calculer montant" as UC_CalculateAmount
+    usecase "Annuler reservation" as UC_CancelBooking
+    usecase "Administrer espaces et\nequipements" as UC_ManageResources
+    usecase "Gerer disponibilite et\nmaintenance" as UC_Maintenance
+    usecase "Superviser activite globale" as UC_Supervise
+  }
+
+  package "Pedagogie" {
+    usecase "Consulter cours /\nsessions / devoirs" as UC_ViewLearning
+    usecase "Suivre parcours\npedagogique" as UC_LearningPath
+    usecase "S'inscrire a un cours /\nune session" as UC_Enroll
+    usecase "Gerer un cours" as UC_ManageCourse
+    usecase "Planifier une session\nde formation" as UC_PlanSession
+    usecase "Verifier capacite" as UC_CheckCapacity
+    usecase "Gerer les devoirs et\nevaluation" as UC_AssignmentMgmt
+    usecase "Soumettre un devoir" as UC_SubmitAssignment
+    usecase "Verifier date limite" as UC_CheckDeadline
+    usecase "Administrer l'offre\npedagogique" as UC_AdminLearning
+  }
+
+  package "Association & Gouvernance" {
+    usecase "Creer une association" as UC_CreateAssociation
+    usecase "Gerer budget et\ninformations association" as UC_AssociationInfo
+    usecase "Gerer membres et\nactivites" as UC_AssociationActivities
+    usecase "Gerer les utilisateurs" as UC_ManageUsers
+    usecase "Organiser une activite\nprofessionnelle" as UC_ProfessionalActivity
+    usecase "Selectionner\nequipements" as UC_SelectEquipment
+    usecase "Notifier participants" as UC_NotifyParticipants
+    usecase "Configurer le catalogue\nd'espaces" as UC_ConfigureSpaces
+    usecase "Accompagner le cycle\nde reservation" as UC_ReservationCycle
+  }
+}
+
+User --> UC_Login
+User --> UC_Profile
+User --> UC_Communicate
+User --> UC_Notifications
+
+Admin --> UC_ManageUsers
+Admin --> UC_ManageResources
+Admin --> UC_AdminLearning
+Admin --> UC_Supervise
+
+Etudiant --> UC_ViewResources
+Etudiant --> UC_BookSpace
+Etudiant --> UC_LearningPath
+Etudiant --> UC_SubmitAssignment
+Etudiant --> UC_Forum
+
+Enseignant --> UC_ManageCourse
+Enseignant --> UC_PlanSession
+Enseignant --> UC_AssignmentMgmt
+Enseignant --> UC_ViewResources
+
+Professionnel --> UC_ProfessionalActivity
+Professionnel --> UC_ManageResources
+Professionnel --> UC_ViewLearning
+Professionnel --> UC_Communicate
+
+Association --> UC_CreateAssociation
+Association --> UC_AssociationInfo
+Association --> UC_AssociationActivities
+Association --> UC_Communicate
+
+Gestionnaire --> UC_ConfigureSpaces
+Gestionnaire --> UC_Maintenance
+Gestionnaire --> UC_ReservationCycle
+Gestionnaire --> UC_ManageResources
+
+UC_Profile ..> UC_Login : <<include>>
+UC_Communicate ..> UC_Login : <<include>>
+UC_Notifications ..> UC_Login : <<include>>
+UC_ManageUsers ..> UC_Login : <<include>>
+UC_ManageUsers ..> UC_Rights : <<include>>
+UC_ManageResources ..> UC_Login : <<include>>
+UC_AdminLearning ..> UC_Login : <<include>>
+UC_BookSpace ..> UC_Login : <<include>>
+UC_BookSpace ..> UC_CheckAvailability : <<include>>
+UC_BookSpace ..> UC_CalculateAmount : <<include>>
+UC_LearningPath ..> UC_ViewLearning : <<include>>
+UC_LearningPath ..> UC_Enroll : <<include>>
+UC_SubmitAssignment ..> UC_CheckDeadline : <<include>>
+UC_PlanSession ..> UC_ManageCourse : <<include>>
+UC_PlanSession ..> UC_CheckCapacity : <<include>>
+UC_ProfessionalActivity ..> UC_BookSpace : <<include>>
+UC_ProfessionalActivity ..> UC_SelectEquipment : <<include>>
+UC_ProfessionalActivity ..> UC_NotifyParticipants : <<include>>
+UC_AssociationInfo ..> UC_CreateAssociation : <<include>>
+UC_Maintenance ..> UC_ManageResources : <<include>>
+
+UC_CancelBooking ..> UC_BookSpace : <<extend>>
+UC_ValidateReply ..> UC_Forum : <<extend>>
+UC_MarkAllRead ..> UC_Notifications : <<extend>>
+
+JWT --> UC_Login
+NotificationService --> UC_Notifications
+NotificationService --> UC_NotifyParticipants
+FileStorage --> UC_SubmitAssignment
+FileStorage --> UC_CreateAssociation
+
+note bottom of UC_Login
+  Toute action protegee
+  requiert authentification JWT.
+end note
+
+note bottom of UC_ManageUsers
+  Les operations sensibles
+  sont limitees par role.
+end note
+
+note bottom of UC_SubmitAssignment
+  Soumission tracee et possible
+  en retard si autorise.
+end note
+
+@enduml

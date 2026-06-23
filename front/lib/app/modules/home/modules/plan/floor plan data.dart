@@ -17,8 +17,26 @@ class FloorSpaceZone {
 /// viewBox = 0 0 2780 1974
 /// spaceId = slug Strapi → filters[slug][$eq]=espaceX
 class FloorPlanData {
-  static const double svgWidth  = 2780;
+  static const double svgWidth = 2780;
   static const double svgHeight = 1974;
+
+  /// Retrouver une zone par son spaceId (utile pour la synchro Strapi)
+  static FloorSpaceZone? findById(String spaceId) {
+    try {
+      return zones.firstWhere((z) => z.spaceId == spaceId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Retrouver la zone sous un point (pour le tap sur le plan)
+  static FloorSpaceZone? findByPoint(Offset point) {
+    try {
+      return zones.firstWhere((z) => z.containsPoint(point));
+    } catch (_) {
+      return null;
+    }
+  }
 
   static const List<FloorSpaceZone> zones = [
     FloorSpaceZone(

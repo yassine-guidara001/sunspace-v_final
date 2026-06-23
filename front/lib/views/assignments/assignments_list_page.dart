@@ -235,30 +235,31 @@ class _AssignmentsListContentState extends State<_AssignmentsListContent> {
             ),
             child: Column(
               children: [
-                Container(
-                  height: 48,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                  decoration: const BoxDecoration(
-                    border: Border(
-                      bottom: BorderSide(color: AssignmentsListPage._border),
+                if (!isCompact)
+                  Container(
+                    height: 48,
+                    padding: const EdgeInsets.symmetric(horizontal: 8),
+                    decoration: const BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(color: AssignmentsListPage._border),
+                      ),
+                    ),
+                    child: const Row(
+                      children: [
+                        Expanded(flex: 3, child: _HeadCell('Titre')),
+                        Expanded(flex: 2, child: _HeadCell('Cours')),
+                        Expanded(flex: 2, child: _HeadCell('Échéance')),
+                        Expanded(flex: 2, child: _HeadCell('Points')),
+                        Expanded(
+                          flex: 1,
+                          child: Align(
+                            alignment: Alignment.centerRight,
+                            child: _HeadCell('Actions'),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: const Row(
-                    children: [
-                      Expanded(flex: 3, child: _HeadCell('Titre')),
-                      Expanded(flex: 2, child: _HeadCell('Cours')),
-                      Expanded(flex: 2, child: _HeadCell('Échéance')),
-                      Expanded(flex: 2, child: _HeadCell('Points')),
-                      Expanded(
-                        flex: 1,
-                        child: Align(
-                          alignment: Alignment.centerRight,
-                          child: _HeadCell('Actions'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
                 Expanded(
                   child: Obx(() {
                     if (controller.isLoading.value) {
@@ -283,6 +284,7 @@ class _AssignmentsListContentState extends State<_AssignmentsListContent> {
 
                     if (isCompact) {
                       return ListView.separated(
+                        padding: const EdgeInsets.all(10),
                         itemCount: rows.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 10),
                         itemBuilder: (_, index) {

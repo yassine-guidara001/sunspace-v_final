@@ -229,7 +229,7 @@ class UsersApi {
 
     if (includeRole) {
       // ✅ Accepter anciens rôles Strapi (Authenticated, Admin, Etudiant, etc.)
-      final roleName = user.role.trim();
+      final roleName = _canonicalRoleName(user.role);
       const validRoles = [
         'Authenticated',
         'Public',
@@ -239,7 +239,6 @@ class UsersApi {
         "Gestionnaire d'espace",
         'Admin',
         'Professionnel',
-        'Association',
         'USER'
       ];
 
@@ -320,6 +319,41 @@ class UsersApi {
     // }
 
     return normalized;
+  }
+
+  String _canonicalRoleName(String role) {
+    final value = role.trim();
+    if (value.isEmpty) return '';
+
+    final normalized = value.toLowerCase().replaceAll(RegExp(r"[\s'_-]+"), '');
+
+    switch (normalized) {
+      case 'authenticated':
+      case 'user':
+        return 'Authenticated';
+      case 'public':
+        return 'Public';
+      case 'superadmin':
+        return 'SUPER_ADMIN';
+      case 'etudiant':
+      case 'student':
+        return 'Etudiant';
+      case 'enseignant':
+      case 'teacher':
+      case 'formateur':
+        return 'Enseignant';
+      case 'gestionnairedespace':
+      case 'spacemanager':
+        return "Gestionnaire d'espace";
+      case 'admin':
+        return 'Admin';
+      case 'professionnel':
+      case 'professional':
+        return 'Professionnel';
+      // association roles removed
+      default:
+        return value;
+    }
   }
 
   Map<String, dynamic> _maskSensitivePayload(Map<String, dynamic> payload) {

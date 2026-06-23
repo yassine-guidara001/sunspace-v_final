@@ -1,0 +1,121 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+hide empty members
+
+title SunSpace - Diagramme de classes minimal
+
+package "Utilisateurs" {
+  class User {
+    +id: Int
+    +username: String
+    +email: String
+    +role: String
+  }
+
+  class Notification {
+    +id: Int
+    +type: NotificationType
+    +title: String
+    +isRead: Boolean
+  }
+}
+
+package "Reservation" {
+  class Space {
+    +id: Int
+    +name: String
+    +type: String
+    +status: String
+  }
+
+  class Reservation {
+    +id: Int
+    +userId: Int
+    +spaceId: Int
+    +status: ReservationStatus
+    +startDateTime: DateTime
+    +endDateTime: DateTime
+  }
+}
+
+package "Formation" {
+  class Course {
+    +id: Int
+    +title: String
+    +price: Float
+    +status: String
+    +instructorId: Int?
+  }
+
+  class TrainingSession {
+    +id: Int
+    +courseId: Int?
+    +title: String
+    +maxParticipants: Int
+    +startDate: DateTime?
+    +mystatus: String
+    +instructorId: Int?
+  }
+
+  class Enrollment {
+    +id: Int
+    +studentId: Int
+    +courseId: Int
+    +mystatus: String
+  }
+}
+
+package "Association" {
+  class Association {
+    +id: Int
+    +name: String
+    +verified: Boolean
+    +adminId: Int?
+  }
+
+  class AssociationMember {
+    +id: Int
+    +associationId: Int
+    +userId: Int
+    +role: String
+  }
+}
+
+User "1" -- "0..*" Reservation : reserve >
+Space "1" -- "0..*" Reservation : recoit >
+User "1" -- "0..*" Notification : recoit >
+Reservation "1" -- "0..*" Notification : genere >
+
+User "0..1" -- "0..*" Course : enseigne >
+Course "1" -- "0..*" TrainingSession
+User "0..1" -- "0..*" TrainingSession : anime >
+Course "1" -- "0..*" Enrollment
+User "1" -- "0..*" Enrollment : s'inscrit >
+
+User "0..1" -- "0..*" Association : administre >
+Association "1" -- "0..*" AssociationMember
+User "1" -- "0..*" AssociationMember : adhere >
+
+note right of Enrollment
+Pivot User-Course pour gerer les inscriptions.
+end note
+
+note bottom of AssociationMember
+Pivot User-Association pour la relation N-N.
+end note
+
+legend right
+Vue reduite au coeur metier.
+
+Elements retires du diagramme :
+- Services applicatifs
+- Assignment
+- Submission
+- TrainingSessionAttendee
+- Equipement et communication
+endlegend
+
+@enduml

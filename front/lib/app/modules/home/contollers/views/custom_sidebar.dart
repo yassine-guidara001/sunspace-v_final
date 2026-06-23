@@ -29,8 +29,10 @@ class CustomSidebar extends StatelessWidget {
     }
 
     final media = MediaQuery.of(context);
-    final topInset = 0.0;
-    final bottomInset = 0.0;
+    final topInset = media.viewPadding.top;
+    final hasGlobalMobileNav = media.size.width < _mobileBreakpoint;
+    final bottomInset =
+        media.viewPadding.bottom + (hasGlobalMobileNav ? 68.0 : 0.0);
     final drawerWidth = math.min(320.0, media.size.width * 0.78);
     final drawerHeight = media.size.height - topInset - bottomInset;
 
@@ -129,9 +131,7 @@ class CustomSidebar extends StatelessWidget {
 
   bool get _isEtudiantOnly {
     final r = _getRole();
-    return (r.contains('etudiant') ||
-            r.contains('student') ||
-            r.contains('authenticated')) &&
+    return (r.contains('etudiant') || r.contains('student')) &&
         !_isAdmin &&
         !_isEnseignantOnly &&
         !_isProfessionnel &&
@@ -242,8 +242,7 @@ class CustomSidebar extends StatelessWidget {
           'Réservations', Routes.RESERVATIONS, isCollapsed));
 
       if (isAdmin) {
-        items.add(_menuItem(controller, 7, Icons.handshake_outlined,
-            'Associations', Routes.ASSOCIATIONS, isCollapsed));
+        // Associations menu removed
       }
     }
 
@@ -298,26 +297,7 @@ class CustomSidebar extends StatelessWidget {
           Routes.PROFILE, isCollapsed));
     }
 
-    // ── Section ASSOCIATION ──────────────────────────────────────────────
-    if (isAdmin || isAssociation) {
-      items.add(const SizedBox(height: 20));
-      items.add(_sectionTitle('ASSOCIATION', isCollapsed));
-      if (isAdmin) {
-        items.add(_menuItem(controller, 23, Icons.menu_book_outlined,
-            'Formations', Routes.FORMATIONS, isCollapsed));
-      }
-      items.add(_menuItem(controller, 24, Icons.people_outline, 'Membres',
-          Routes.ASSOCIATION_MEMBERS, isCollapsed));
-      if (isAdmin) {
-        items.add(_menuItem(
-            controller,
-            25,
-            Icons.bar_chart_outlined,
-            'Budget & Utilisation',
-            Routes.ASSOCIATION_BUDGET_USAGE,
-            isCollapsed));
-      }
-    }
+    // Section ASSOCIATION removed
 
     return items;
   }

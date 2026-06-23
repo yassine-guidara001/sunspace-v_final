@@ -16,15 +16,14 @@ abstract class Routes {
   static const USERS = '/users';
   static const RESERVATIONS = '/reservations';
   static const MY_RESERVATIONS = '/my-reservations';
-  static const ASSOCIATIONS = '/associations';
+  // Associations route removed
   static const PAYMENTS = '/payments';
   static const PROFESSIONAL_SUBSCRIPTIONS = '/professional-subscriptions';
   static const FORMATIONS = '/formations';
   static const SESSIONS = '/sessions';
   static const DEVOIRS = '/devoirs';
   static const TEACHER_STUDENTS = '/teacher-students';
-  static const ASSOCIATION_MEMBERS = '/association-members';
-  static const ASSOCIATION_BUDGET_USAGE = '/association-budget-usage';
+  // Association routes removed
   static const COMMUNICATION = '/communication';
   static const NOTIFICATIONS = '/notifications';
   static const CREATE_SPACE = '/create-space';

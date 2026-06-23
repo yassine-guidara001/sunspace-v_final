@@ -402,8 +402,11 @@ class _StudentSpacePaymentViewState extends State<StudentSpacePaymentView> {
   }
 
   Widget _buildPageTitle() {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final isCompact = screenWidth < 600;
+
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
+      Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
         InkWell(
           onTap: Get.back,
           borderRadius: BorderRadius.circular(20),
@@ -413,11 +416,19 @@ class _StudentSpacePaymentViewState extends State<StudentSpacePaymentView> {
           ),
         ),
         const SizedBox(width: 8),
-        const Text('Finaliser votre reservation',
+        Expanded(
+          child: Text(
+            'Finaliser votre reservation',
+            maxLines: isCompact ? 2 : 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
-                fontSize: 32,
-                fontWeight: FontWeight.w800,
-                color: Color(0xFF0F172A))),
+              fontSize: isCompact ? 22 : 32,
+              fontWeight: FontWeight.w800,
+              color: const Color(0xFF0F172A),
+              height: 1.1,
+            ),
+          ),
+        ),
       ]),
       const SizedBox(height: 6),
       Text('Espace : ${widget.space.name}',
@@ -487,7 +498,7 @@ class _StudentSpacePaymentViewState extends State<StudentSpacePaymentView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildGatewayLogoHeader(),
+              _buildResponsiveGatewayLogoHeader(),
               const SizedBox(height: 14),
               const Text(
                 'Paiement sécurisé',
@@ -819,6 +830,66 @@ class _StudentSpacePaymentViewState extends State<StudentSpacePaymentView> {
           ],
         ),
       ],
+    );
+  }
+
+  Widget _buildResponsiveGatewayLogoHeader() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final isCompact = constraints.maxWidth < 360;
+
+        return Row(
+          children: [
+            Container(
+              width: 28,
+              height: 28,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                gradient: const LinearGradient(
+                  colors: [
+                    Color(0xFFF97316),
+                    Color(0xFFDC2626),
+                    Color(0xFF2563EB),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child:
+                  const Icon(Icons.credit_card, color: Colors.white, size: 16),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'ClicToPay.com.tn',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: const Color(0xFF0B4FA2),
+                      fontSize: isCompact ? 22 : 28,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                  Text(
+                    'by MonÃ©tique Tunisie',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: const Color(0xFF6B7280),
+                      fontSize: isCompact ? 9 : 10,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 

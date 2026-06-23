@@ -49,7 +49,14 @@ class DashboardTopBar extends StatelessWidget {
 
     if (role is Map) {
       final name = role['name']?.toString().trim();
-      if (name != null && name.isNotEmpty) return name;
+      if (name != null && name.isNotEmpty) {
+        return name.toLowerCase() == 'authenticated' ? 'Connecté' : name;
+      }
+    }
+
+    if (role is String && role.trim().isNotEmpty) {
+      final value = role.trim();
+      return value.toLowerCase() == 'authenticated' ? 'Connecté' : value;
     }
 
     final explicitRole = data?['userType']?.toString().trim() ??

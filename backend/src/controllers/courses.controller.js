@@ -1,6 +1,16 @@
 const coursesService = require('../services/courses.service');
 
 class CoursesController {
+  async getPopularCourses(req, res, next) {
+    try {
+      const limit = parseInt(req.query.limit, 10) || 3;
+      const result = await coursesService.getPopularCourses(limit);
+      return res.status(200).json(result);
+    } catch (error) {
+      next(error);
+    }
+  }
+
   async getAllCourses(req, res, next) {
     try {
       const result = await coursesService.getAllCourses(req.query);

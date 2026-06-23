@@ -1,0 +1,418 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+hide empty members
+
+title SunSpace - Diagramme de classes professionnel
+
+package "Enums" {
+  enum ReservationStatus {
+    PENDING
+    CONFIRMED
+    REJECTED
+    CANCELLED
+    COMPLETED
+  }
+
+  enum NotificationType {
+    RESERVATION_CONFIRMATION
+    RESERVATION_REMINDER_24H
+    RESERVATION_REMINDER_1H
+    RESERVATION_MODIFIED
+    RESERVATION_CANCELLED
+    NEW_COURSE_AVAILABLE
+    TRAINING_SESSION_STARTED
+    TEACHER_MESSAGE
+    SUBSCRIPTION_PAYMENT_DUE
+    PROMOTION_OFFER
+  }
+}
+
+package "Domaine - Noyau métier" {
+  class User {
+    +id: Int
+    +username: String
+    +email: String
+    +password: String
+    +role: String
+    +confirmed: Boolean
+    +blocked: Boolean
+    +resetPasswordTokenHash: String?
+    +resetPasswordExpiresAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Space {
+    +id: Int
+    +slug: String
+    +name: String
+    +type: String
+    +description: Text?
+    +location: String?
+    +floor: String?
+    +capacity: Int?
+    +surface: Float?
+    +width: Float?
+    +height: Float?
+    +status: String
+    +hourlyRate: Float?
+    +dailyRate: Float?
+    +monthlyRate: Float?
+    +overtimeRate: Float?
+    +currency: String
+    +isCoworkingSpace: Boolean
+    +allowLimitedReservations: Boolean
+    +available24h: Boolean
+    +features: Text?
+    +imageUrl: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Equipment {
+    +id: Int
+    +name: String
+    +type: String?
+    +mystatus: String
+    +serialNumber: String?
+    +purchaseDate: DateTime?
+    +purchasePrice: Float?
+    +pricePerDay: Float?
+    +warrantyExpiry: DateTime?
+    +description: Text?
+    +notes: Text?
+    +quantity: Int
+    +available: Boolean
+    +imageUrl: String?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class OpeningHour {
+    +id: Int
+    +dayOfWeek: Int
+    +openTime: String
+    +closeTime: String
+    +closed: Boolean
+  }
+
+  class Reservation {
+    +id: Int
+    +status: ReservationStatus
+    +startDateTime: DateTime
+    +endDateTime: DateTime
+    +organizerName: String?
+    +organizerPhone: String?
+    +attendees: Int
+    +isAllDay: Boolean
+    +totalAmount: Float
+    +paymentMethod: String?
+    +paymentStatus: String?
+    +notes: Text?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Course {
+    +id: Int
+    +title: String
+    +description: Text?
+    +level: String
+    +price: Float
+    +status: String
+    +instructorId: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Team {
+    +id: Int
+    +name: String
+    +courseId: Int
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class TrainingSession {
+    +id: Int
+    +courseId: Int?
+    +title: String
+    +type: String
+    +maxParticipants: Int
+    +startDate: DateTime?
+    +endDate: DateTime?
+    +meetingUrl: String?
+    +mystatus: String
+    +notes: Text?
+    +description: Text?
+    +instructorId: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Assignment {
+    +id: Int
+    +title: String
+    +description: Text?
+    +dueDate: DateTime
+    +maxPoints: Int
+    +passingScore: Int
+    +allowLateSubmission: Boolean
+    +attachmentUrl: String?
+    +attachmentName: String?
+    +courseId: Int?
+    +instructorId: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Submission {
+    +id: Int
+    +assignmentId: Int
+    +studentId: Int
+    +content: Text?
+    +grade: Float?
+    +status: String
+    +submittedAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Enrollment {
+    +id: Int
+    +studentId: Int
+    +courseId: Int
+    +mystatus: String
+    +enrolledAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Association {
+    +id: Int
+    +name: String
+    +description: Text?
+    +email: String?
+    +phone: String?
+    +website: String?
+    +budget: Float
+    +currency: String
+    +verified: Boolean
+    +logoUrl: String?
+    +adminId: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Notification {
+    +id: Int
+    +userId: Int
+    +type: NotificationType
+    +title: String
+    +body: Text
+    +data: Json?
+    +isRead: Boolean
+    +readAt: DateTime?
+    +reservationId: Int?
+    +courseId: Int?
+    +sessionId: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class PrivateMessage {
+    +id: Int
+    +senderId: Int
+    +recipientId: Int
+    +subject: String?
+    +body: Text
+    +isRead: Boolean
+    +readAt: DateTime?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class ForumThread {
+    +id: Int
+    +authorId: Int
+    +title: String
+    +body: Text
+    +tags: Json?
+    +status: String
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class ForumReply {
+    +id: Int
+    +threadId: Int
+    +authorId: Int
+    +body: Text
+    +likeCount: Int
+    +helpfulCount: Int
+    +isValidated: Boolean
+    +validatedAt: DateTime?
+    +validatedById: Int?
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+}
+
+package "Classes d'association" {
+  class SpaceEquipment {
+    +id: Int
+    +spaceId: Int
+    +equipmentId: Int
+    +quantity: Int
+  }
+
+  class TeamMember {
+    +id: Int
+    +userId: Int
+    +teamId: Int
+    +role: String
+  }
+
+  class TrainingSessionAttendee {
+    +id: Int
+    +sessionId: Int
+    +userId: Int
+    +createdAt: DateTime
+  }
+
+  class AssociationMember {
+    +id: Int
+    +associationId: Int
+    +userId: Int
+    +role: String
+    +joinedAt: DateTime
+  }
+}
+
+package "Services applicatifs" {
+  class AuthService
+  class UsersService
+  class SpacesService
+  class EquipmentService
+  class ReservationsService
+  class CoursesService
+  class TrainingSessionsService
+  class AssignmentsService
+  class SubmissionsService
+  class EnrollmentsService
+  class AssociationsService
+  class NotificationsService
+  class CommunicationService
+  class ReservationManager
+}
+
+package "App Flutter - DTO / vue des données" {
+  class UserDTO
+  class SpaceDTO
+  class CourseDTO
+  class TrainingSessionDTO
+  class AssociationDTO
+}
+
+' Relations métier principales
+User "1" -- "0..*" Reservation : effectue >
+Space "1" -- "0..*" Reservation : est réservé par >
+Reservation "1" -- "0..*" Notification : déclenche >
+
+Space "1" -- "0..*" OpeningHour : possède >
+Space "1" -- "0..*" SpaceEquipment
+Equipment "1" -- "0..*" SpaceEquipment
+
+User "0..1" -- "0..*" Course : enseigne >
+Course "1" -- "0..*" Team
+Team "1" -- "0..*" TeamMember
+User "1" -- "0..*" TeamMember
+
+Course "0..1" -- "0..*" TrainingSession
+User "0..1" -- "0..*" TrainingSession : anime >
+TrainingSession "1" -- "0..*" TrainingSessionAttendee
+User "1" -- "0..*" TrainingSessionAttendee
+
+Course "0..1" -- "0..*" Assignment
+User "0..1" -- "0..*" Assignment : crée >
+Assignment "1" -- "0..*" Submission
+User "1" -- "0..*" Submission : soumet >
+
+Course "1" -- "0..*" Enrollment
+User "1" -- "0..*" Enrollment : s'inscrit >
+
+User "0..1" -- "0..*" Association : administre >
+Association "1" -- "0..*" AssociationMember
+User "1" -- "0..*" AssociationMember
+
+User "1" -- "0..*" Notification : reçoit >
+User "1" -- "0..*" PrivateMessage : envoie >
+User "1" -- "0..*" PrivateMessage : reçoit >
+User "1" -- "0..*" ForumThread : publie >
+ForumThread "1" -- "0..*" ForumReply
+User "1" -- "0..*" ForumReply : rédige >
+User "0..1" -- "0..*" ForumReply : valide >
+
+' Dépendances applicatives
+AuthService ..> User
+UsersService ..> User
+SpacesService ..> Space
+EquipmentService ..> Equipment
+EquipmentService ..> SpaceEquipment
+ReservationsService ..> Reservation
+ReservationsService ..> Space
+ReservationsService ..> User
+ReservationsService ..> NotificationsService
+CoursesService ..> Course
+CoursesService ..> NotificationsService
+TrainingSessionsService ..> TrainingSession
+TrainingSessionsService ..> TrainingSessionAttendee
+TrainingSessionsService ..> NotificationsService
+AssignmentsService ..> Assignment
+SubmissionsService ..> Submission
+EnrollmentsService ..> Enrollment
+AssociationsService ..> Association
+AssociationsService ..> AssociationMember
+NotificationsService ..> Notification
+CommunicationService ..> PrivateMessage
+CommunicationService ..> ForumThread
+CommunicationService ..> ForumReply
+CommunicationService ..> ReservationManager
+CommunicationService ..> ReservationsService
+
+' Mapping front
+UserDTO ..> User
+SpaceDTO ..> Space
+CourseDTO ..> Course
+TrainingSessionDTO ..> TrainingSession
+AssociationDTO ..> Association
+
+note right of User
+Le schéma Prisma déclare aussi l'enum UserRole,
+mais l'attribut persistant actuel est `role: String`.
+Le backend manipule donc des rôles sous forme de texte.
+end note
+
+note bottom of Reservation
+Règles métier confirmées dans le code :
+- espace non indisponible / maintenance / occupé
+- créneau de 09:00 à 18:00
+- pas de chevauchement avec réservation PENDING ou CONFIRMED
+end note
+
+note bottom of CommunicationService
+Ce service regroupe 3 sous-domaines :
+- messagerie privée
+- forum collaboratif
+- assistant conversationnel SunSpace
+end note
+
+note bottom of SpaceDTO
+Les modèles Flutter sont des projections de transport et d'affichage.
+La source de vérité métier reste le backend Prisma.
+end note
+
+@enduml

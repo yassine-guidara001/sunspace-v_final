@@ -110,29 +110,35 @@ class _AssignmentFormPageState extends State<AssignmentFormPage> {
                             const Icon(Icons.description_outlined,
                                 color: _primary, size: 24),
                             const SizedBox(width: 6),
-                            Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _isEditMode
-                                      ? 'Modifier le Devoir'
-                                      : 'Nouveau Devoir',
-                                  style: const TextStyle(
-                                    height: 1.02,
-                                    fontWeight: FontWeight.w700,
-                                    color: Color(0xFF212121),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _isEditMode
+                                        ? 'Modifier le Devoir'
+                                        : 'Nouveau Devoir',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      height: 1.02,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF212121),
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  _isEditMode
-                                      ? 'Modifiez les détails du devoir'
-                                      : 'Créez un nouveau devoir pour vos étudiants',
-                                  style: const TextStyle(
-                                    color: _muted,
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    _isEditMode
+                                        ? 'Modifiez les détails du devoir'
+                                        : 'Créez un nouveau devoir pour vos étudiants',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      color: _muted,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                ],
+                              ),
                             ),
                           ],
                         ),
@@ -142,7 +148,9 @@ class _AssignmentFormPageState extends State<AssignmentFormPage> {
                             alignment: Alignment.topLeft,
                             child: SingleChildScrollView(
                               child: Container(
-                                width: 780,
+                                width: double.infinity,
+                                constraints:
+                                    const BoxConstraints(maxWidth: 780),
                                 margin: const EdgeInsets.only(bottom: 12),
                                 decoration: BoxDecoration(
                                   color: _cardBg,
@@ -554,65 +562,90 @@ class _AssignmentFormPageState extends State<AssignmentFormPage> {
                                         ),
                                       ),
                                       const Divider(height: 1, color: _border),
-                                      Padding(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 14,
-                                          vertical: 9,
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            SizedBox(
-                                              height: 32,
-                                              child: OutlinedButton(
-                                                onPressed: () => Get.back(),
-                                                style: OutlinedButton.styleFrom(
-                                                  foregroundColor:
-                                                      const Color(0xFF334155),
-                                                  side: const BorderSide(
-                                                      color: _border),
-                                                  shape: RoundedRectangleBorder(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            7),
-                                                  ),
+                                      LayoutBuilder(
+                                        builder: (context, constraints) {
+                                          final compact =
+                                              constraints.maxWidth < 520;
+
+                                          final cancelButton = SizedBox(
+                                            height: 38,
+                                            width: compact
+                                                ? double.infinity
+                                                : null,
+                                            child: OutlinedButton(
+                                              onPressed: () => Get.back(),
+                                              style: OutlinedButton.styleFrom(
+                                                foregroundColor:
+                                                    const Color(0xFF334155),
+                                                side: const BorderSide(
+                                                    color: _border),
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(7),
                                                 ),
-                                                child: const Text('Annuler'),
                                               ),
+                                              child: const Text('Annuler'),
                                             ),
-                                            const SizedBox(width: 10),
-                                            Expanded(
-                                              child: SizedBox(
-                                                height: 32,
-                                                child: ElevatedButton.icon(
-                                                  onPressed: () =>
-                                                      _submit(controller),
-                                                  icon: const Icon(
-                                                    Icons.add_circle_outline,
-                                                    size: 16,
-                                                  ),
-                                                  label: Text(
-                                                    _isEditMode
-                                                        ? 'Enregistrer les modifications'
-                                                        : 'Créer le devoir',
-                                                  ),
-                                                  style:
-                                                      ElevatedButton.styleFrom(
-                                                    backgroundColor: _primary,
-                                                    foregroundColor:
-                                                        Colors.white,
-                                                    elevation: 0,
-                                                    shape:
-                                                        RoundedRectangleBorder(
-                                                      borderRadius:
-                                                          BorderRadius.circular(
-                                                              7),
-                                                    ),
-                                                  ),
+                                          );
+
+                                          final submitButton = SizedBox(
+                                            height: 38,
+                                            width: compact
+                                                ? double.infinity
+                                                : null,
+                                            child: ElevatedButton.icon(
+                                              onPressed: () =>
+                                                  _submit(controller),
+                                              icon: const Icon(
+                                                Icons.add_circle_outline,
+                                                size: 16,
+                                              ),
+                                              label: Text(
+                                                _isEditMode
+                                                    ? 'Enregistrer les modifications'
+                                                    : 'Créer le devoir',
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                              ),
+                                              style: ElevatedButton.styleFrom(
+                                                backgroundColor: _primary,
+                                                foregroundColor: Colors.white,
+                                                elevation: 0,
+                                                shape: RoundedRectangleBorder(
+                                                  borderRadius:
+                                                      BorderRadius.circular(7),
                                                 ),
                                               ),
                                             ),
-                                          ],
-                                        ),
+                                          );
+
+                                          return Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 10,
+                                            ),
+                                            child: compact
+                                                ? Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .stretch,
+                                                    children: [
+                                                      cancelButton,
+                                                      const SizedBox(
+                                                          height: 10),
+                                                      submitButton,
+                                                    ],
+                                                  )
+                                                : Row(
+                                                    children: [
+                                                      cancelButton,
+                                                      const SizedBox(width: 10),
+                                                      Expanded(
+                                                          child: submitButton),
+                                                    ],
+                                                  ),
+                                          );
+                                        },
                                       ),
                                     ],
                                   ),

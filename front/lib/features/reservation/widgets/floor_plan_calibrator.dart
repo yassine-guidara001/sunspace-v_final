@@ -14,6 +14,9 @@ class FloorPlanCalibrator extends StatefulWidget {
 class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
   late final String _viewId;
 
+  // ✅ FIX 1: Garder les références pour un dispose() propre
+  final List<html.Element> _bodyElements = [];
+
   @override
   void initState() {
     super.initState();
@@ -104,11 +107,14 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
       ..style.fontSize = '13px'
       ..style.zIndex = '9999';
 
+    // ✅ FIX 1: Référencer tous les éléments body pour dispose() propre
     html.document.body!
       ..append(hint)
       ..append(nameInput)
       ..append(resetBtn)
       ..append(panel);
+
+    _bodyElements.addAll([hint, nameInput, resetBtn, panel]);
 
     int clickCount = 0;
     double x1 = 0, y1 = 0;
@@ -121,22 +127,27 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
       final rect = overlay.getBoundingClientRect();
       final cx = e.client.x - rect.left;
       final cy = e.client.y - rect.top;
-      final svgX = cx / rect.width  * FloorPlanData.svgWidth;
+
+      // ✅ FIX 2: SVG viewBox = 2780 × 1974 (récupéré du fichier plan.svg)
+      // Ces valeurs doivent correspondre à FloorPlanData.svgWidth/svgHeight
+      final svgX = cx / rect.width * FloorPlanData.svgWidth;
       final svgY = cy / rect.height * FloorPlanData.svgHeight;
 
       final dot = html.DivElement()
         ..style.position = 'absolute'
-        ..style.left  = '${cx - 5}px'
-        ..style.top   = '${cy - 5}px'
-        ..style.width  = '10px'
+        ..style.left = '${cx - 5}px'
+        ..style.top = '${cy - 5}px'
+        ..style.width = '10px'
         ..style.height = '10px'
         ..style.borderRadius = '50%'
         ..style.zIndex = '20';
 
       if (clickCount == 0) {
-        currentLabel = nameInput.value?.trim() ?? '';
+        // ✅ FIX 3: nameInput.value est String (pas String?), pas besoin de ?.
+        currentLabel = (nameInput.value ?? '').trim();
         if (currentLabel.isEmpty) currentLabel = 'Espace $zoneIndex';
-        x1 = svgX; y1 = svgY;
+        x1 = svgX;
+        y1 = svgY;
         dot.style.background = '#22C55E';
         hint
           ..text = '② Clique maintenant sur le coin BAS-DROIT'
@@ -145,10 +156,12 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
             '<b style="color:white">📍 Point 1</b> x1=${svgX.round()}, y1=${svgY.round()}<br>'
             '<span style="color:#aaa">Clique le coin BAS-DROIT...</span>';
         clickCount = 1;
+        overlay.append(dot);
+        dots.add(dot);
       } else {
-        final left   = (x1 < svgX ? x1 : svgX);
-        final top    = (y1 < svgY ? y1 : svgY);
-        final width  = (svgX - x1).abs();
+        final left = (x1 < svgX ? x1 : svgX);
+        final top = (y1 < svgY ? y1 : svgY);
+        final width = (svgX - x1).abs();
         final height = (svgY - y1).abs();
 
         dot.style.background = '#EF4444';
@@ -156,10 +169,10 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
         // Rectangle visuel orange
         final visRect = html.DivElement()
           ..style.position = 'absolute'
-          ..style.left   = '${left  / FloorPlanData.svgWidth  * rect.width}px'
-          ..style.top    = '${top   / FloorPlanData.svgHeight * rect.height}px'
-          ..style.width  = '${width / FloorPlanData.svgWidth  * rect.width}px'
-          ..style.height = '${height/ FloorPlanData.svgHeight * rect.height}px'
+          ..style.left = '${left / FloorPlanData.svgWidth * rect.width}px'
+          ..style.top = '${top / FloorPlanData.svgHeight * rect.height}px'
+          ..style.width = '${width / FloorPlanData.svgWidth * rect.width}px'
+          ..style.height = '${height / FloorPlanData.svgHeight * rect.height}px'
           ..style.border = '2px solid #F59E0B'
           ..style.background = 'rgba(245,158,11,0.18)'
           ..style.zIndex = '15'
@@ -168,7 +181,7 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
         final lbl = html.DivElement()
           ..style.position = 'absolute'
           ..style.left = '4px'
-          ..style.top  = '4px'
+          ..style.top = '4px'
           ..style.color = 'white'
           ..style.fontSize = '10px'
           ..style.fontWeight = 'bold'
@@ -179,22 +192,33 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
         visRect.append(lbl);
         overlay.append(visRect);
         rects.add(visRect);
+        overlay.append(dot);
+        dots.add(dot);
 
         final id = 'space_$zoneIndex';
-        final code =
-            "FloorSpaceZone(\n"
+        final code = "FloorSpaceZone(\n"
             "  spaceId: '$id',\n"
             "  label: '$currentLabel',\n"
             "  rect: Rect.fromLTWH(${left.round()}, ${top.round()}, "
             "${width.round()}, ${height.round()}),\n"
             "),";
 
-        panel.innerHtml =
-            '<b style="color:white">✅ "$currentLabel"</b><br>'
+        panel.innerHtml = '<b style="color:white">✅ "$currentLabel"</b><br>'
             '<span style="color:#00FF88">$code</span><br><br>'
             '<span style="color:#aaa">📋 Copié dans le presse-papier !</span>';
 
-        html.window.navigator.clipboard?.writeText(code);
+        // ✅ FIX 4: Gérer l'erreur clipboard proprement
+        final clipboardWrite = html.window.navigator.clipboard?.writeText(code);
+        clipboardWrite?.catchError((_) {
+          panel.innerHtml = '${panel.innerHtml ?? ''}'
+              '<br><span style="color:#EF4444">⚠️ Clipboard non disponible, copiez manuellement.</span>';
+        });
+
+        // Efface le rectangle et le point rouges après 800ms
+        Future.delayed(const Duration(milliseconds: 800), () {
+          visRect.remove();
+          dot.remove();
+        });
 
         hint
           ..text = '① Entre le nom ci-dessous puis clique HAUT-GAUCHE'
@@ -203,9 +227,6 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
         clickCount = 0;
         zoneIndex++;
       }
-
-      overlay.append(dot);
-      dots.add(dot);
     });
 
     resetBtn.onClick.listen((_) {
@@ -235,9 +256,11 @@ class _FloorPlanCalibratorState extends State<FloorPlanCalibrator> {
 
   @override
   void dispose() {
-    html.document.body
-        ?.querySelectorAll('[style*="9999"]')
-        .forEach((el) => el.remove());
+    // ✅ FIX 5: Supprimer précisément les éléments qu'on a ajoutés, pas tous les zIndex 9999
+    for (final el in _bodyElements) {
+      el.remove();
+    }
+    _bodyElements.clear();
     super.dispose();
   }
 

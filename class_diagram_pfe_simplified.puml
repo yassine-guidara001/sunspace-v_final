@@ -1,0 +1,215 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+skinparam dpi 180
+skinparam nodesep 65
+skinparam ranksep 80
+skinparam ArrowThickness 1
+skinparam packageTitleAlignment center
+skinparam classFontSize 12
+skinparam packageFontSize 14
+skinparam noteFontSize 11
+hide empty members
+
+title SunSpace - Diagramme de classes simplifie pour rapport PFE
+
+package "Gestion des utilisateurs" {
+  class User {
+    +id: Int
+    +username: String
+    +email: String
+    +role: String
+    +confirmed: Boolean
+    +blocked: Boolean
+  }
+}
+
+package "Gestion des espaces" {
+  class Space {
+    +id: Int
+    +name: String
+    +type: String
+    +location: String
+    +capacity: Int
+    +status: String
+  }
+
+  class Reservation {
+    +id: Int
+    +startDateTime: DateTime
+    +endDateTime: DateTime
+    +status: String
+    +attendees: Int
+    +totalAmount: Float
+  }
+
+  class Equipment {
+    +id: Int
+    +name: String
+    +type: String
+    +quantity: Int
+    +available: Boolean
+  }
+}
+
+package "Gestion des formations" {
+  class Formation {
+    +id: Int
+    +title: String
+    +description: String
+    +level: String
+    +price: Float
+    +status: String
+  }
+
+  package "Espace enseignant" {
+    class SessionFormation {
+      +id: Int
+      +title: String
+      +type: String
+      +startDate: DateTime
+      +endDate: DateTime
+      +maxParticipants: Int
+      +status: String
+    }
+
+    class Devoir {
+      +id: Int
+      +title: String
+      +dueDate: DateTime
+      +maxPoints: Float
+      +passingScore: Float
+    }
+  }
+
+  package "Espace etudiant" {
+    class Inscription {
+      +id: Int
+      +status: String
+      +enrolledAt: DateTime
+      +paymentStatus: String
+      +amountPaid: Float
+      +paymentDate: DateTime
+    }
+
+    class ParticipantSession {
+      +id: Int
+      +createdAt: DateTime
+    }
+
+    class Soumission {
+      +id: Int
+      +content: String
+      +grade: Float
+      +status: String
+      +submittedAt: DateTime
+    }
+  }
+}
+
+package "Communication" {
+  class Notification {
+    +id: Int
+    +title: String
+    +body: String
+    +type: String
+    +isRead: Boolean
+  }
+
+  class PrivateMessage {
+    +id: Int
+    +subject: String
+    +body: String
+    +isRead: Boolean
+  }
+
+  class ForumThread {
+    +id: Int
+    +title: String
+    +body: String
+    +status: String
+  }
+
+  class ForumReply {
+    +id: Int
+    +body: String
+    +likeCount: Int
+    +helpfulCount: Int
+  }
+}
+
+' Ancrage visuel compact en grille 2 x 2 pour eviter une image trop large.
+Formation -[hidden]right- User
+User -[hidden]down- Space
+User -[hidden]right- PrivateMessage
+PrivateMessage -[hidden]right- Notification
+PrivateMessage -[hidden]down- ForumThread
+ForumThread -[hidden]right- ForumReply
+SessionFormation -[hidden]down- ParticipantSession
+Devoir -[hidden]down- Soumission
+
+User "1" -- "0..*" Reservation : effectue
+Space "1" -- "0..*" Reservation : concerne
+Space "1" -- "0..*" Equipment : contient
+
+User "1" -- "0..*" Formation : enseigne
+Formation "1" -- "0..*" SessionFormation : organise
+Formation "1" -- "0..*" Devoir : publie
+Formation "1" -- "0..*" Inscription : ouvre a
+User "1" -- "0..*" SessionFormation : anime
+
+User "1" -- "0..*" Inscription : realise
+SessionFormation "1" -- "0..*" ParticipantSession : accueille
+User "1" -- "0..*" ParticipantSession : participe
+Devoir "1" -- "0..*" Soumission : recoit
+User "1" -- "0..*" Soumission : depose
+
+User "1" -- "0..*" Notification : recoit
+User "1" -- "0..*" PrivateMessage : envoie / recoit
+User "1" -- "0..*" ForumThread : publie
+ForumThread "1" -- "0..*" ForumReply : contient
+User "1" -- "0..*" ForumReply : repond
+
+note top of User
+Classe centrale du systeme.
+end note
+
+note left of Inscription
+Represente l'inscription d'un etudiant a une formation
+avec suivi du paiement.
+end note
+
+note top of Formation
+Vue enseignant :
+- cree et gere les formations
+- organise les sessions
+- publie les devoirs
+- suit les participants
+end note
+
+note left of Soumission
+Vue etudiant :
+- s'inscrit a la formation
+- paie les frais d'inscription
+- participe aux sessions
+- depose ses devoirs
+end note
+
+note bottom of SessionFormation
+Activite pedagogique planifiee par l'enseignant.
+end note
+
+note bottom of ParticipantSession
+Represente la participation d'un etudiant
+a une session de formation.
+end note
+
+note bottom of Notification
+Regroupe les alertes liees aux reservations,
+formations et messages importants.
+end note
+
+@enduml

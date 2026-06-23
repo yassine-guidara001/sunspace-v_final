@@ -42,8 +42,9 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final storageService = Get.find<StorageService>();
-    final initialRoute =
-        storageService.isLoggedIn() ? Routes.HOME : Routes.LOGIN;
+    final browserPublicRoute = _publicRouteFromBrowserUrl();
+    final initialRoute = browserPublicRoute ??
+        (storageService.isLoggedIn() ? Routes.HOME : Routes.LOGIN);
 
     if (Get.isRegistered<HomeController>()) {
       Get.find<HomeController>().setCurrentRoute(initialRoute);
@@ -101,6 +102,24 @@ class MyApp extends StatelessWidget {
       initialRoute: initialRoute,
       getPages: AppPages.routes,
     );
+  }
+
+  String? _publicRouteFromBrowserUrl() {
+    final fragmentPath = Uri.base.fragment.split('?').first.trim();
+    final path = Uri.base.path.trim();
+
+    for (final route in const [
+      Routes.LOGIN,
+      Routes.REGISTER,
+      Routes.FORGOT_PASSWORD,
+      Routes.RESET_PASSWORD,
+    ]) {
+      if (fragmentPath == route || path == route) {
+        return route;
+      }
+    }
+
+    return null;
   }
 }
 

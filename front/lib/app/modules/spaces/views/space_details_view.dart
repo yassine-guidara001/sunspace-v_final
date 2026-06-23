@@ -28,44 +28,26 @@ class _SpaceDetailsViewState extends State<SpaceDetailsView> {
   Widget build(BuildContext context) {
     final displayStatus = _toDisplayStatus(_space.status);
     final currency = _displayCurrency(_space.currency);
+    final isCompact = MediaQuery.of(context).size.width < 920;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF1F5F9),
       body: Row(
         children: [
-          const CustomSidebar(),
+          if (!isCompact) const CustomSidebar(),
           Expanded(
             child: Column(
               children: [
                 const DashboardTopBar(),
                 Expanded(
                   child: SingleChildScrollView(
-                    padding: const EdgeInsets.all(24),
+                    padding: EdgeInsets.all(isCompact ? 14 : 24),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildHeader(displayStatus),
+                        _buildResponsiveHeader(displayStatus),
                         const SizedBox(height: 16),
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 2,
-                              child: _infoCard(),
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              flex: 1,
-                              child: Column(
-                                children: [
-                                  _pricingCard(currency),
-                                  const SizedBox(height: 16),
-                                  _systemCard(),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                        _buildResponsiveBody(currency),
                       ],
                     ),
                   ),
@@ -121,6 +103,220 @@ class _SpaceDetailsViewState extends State<SpaceDetailsView> {
             ),
             icon: const Icon(Icons.edit_outlined, size: 18),
             label: const Text('Modifier'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResponsiveHeader(String displayStatus) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 600;
+
+        final titleBlock = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              _space.name,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _typeChip(_space.type ?? '—'),
+                _statusChip(displayStatus),
+              ],
+            ),
+          ],
+        );
+
+        final editButton = compact
+            ? SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _onEdit,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1664FF),
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                  ),
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  label: const Text('Modifier'),
+                ),
+              )
+            : ElevatedButton.icon(
+                onPressed: _onEdit,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF1664FF),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                ),
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const Text('Modifier'),
+              );
+
+        return Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: const BoxDecoration(
+            border: Border(
+              bottom: BorderSide(color: Color(0xFFE2E8F0)),
+            ),
+          ),
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Get.back(),
+                          icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(child: titleBlock),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    editButton,
+                  ],
+                )
+              : Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Get.back(),
+                      icon: const Icon(Icons.arrow_back_ios_new, size: 18),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(child: titleBlock),
+                    editButton,
+                  ],
+                ),
+        );
+      },
+    );
+  }
+
+  Widget _buildResponsiveBody(String currency) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final stacked = constraints.maxWidth < 820;
+
+        if (stacked) {
+          return Column(
+            children: [
+              _buildResponsiveInfoCard(),
+              const SizedBox(height: 16),
+              _pricingCard(currency),
+              const SizedBox(height: 16),
+              _systemCard(),
+            ],
+          );
+        }
+
+        return Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              flex: 2,
+              child: _buildResponsiveInfoCard(),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              flex: 1,
+              child: Column(
+                children: [
+                  _pricingCard(currency),
+                  const SizedBox(height: 16),
+                  _systemCard(),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildResponsiveInfoCard() {
+    final location =
+        _space.location?.isNotEmpty == true ? _space.location! : '—';
+    final floor = _space.floor?.isNotEmpty == true ? _space.floor! : '';
+    final locationValue = floor.isNotEmpty
+        ? (location == '—' ? floor : '$location\n$floor')
+        : location;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Informations générales',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 16),
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < 520;
+
+              if (compact) {
+                return Column(
+                  children: [
+                    _infoTile(
+                      icon: Icons.location_on_outlined,
+                      title: 'Localisation',
+                      value: locationValue,
+                    ),
+                    const SizedBox(height: 12),
+                    _infoTile(
+                      icon: Icons.people_alt_outlined,
+                      title: 'Capacité',
+                      value: '${_space.capacity} personnes',
+                    ),
+                  ],
+                );
+              }
+
+              return Row(
+                children: [
+                  Expanded(
+                    child: _infoTile(
+                      icon: Icons.location_on_outlined,
+                      title: 'Localisation',
+                      value: locationValue,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: _infoTile(
+                      icon: Icons.people_alt_outlined,
+                      title: 'Capacité',
+                      value: '${_space.capacity} personnes',
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 16),
+          const Text(
+            'Description',
+            style: TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            _space.description.trim().isEmpty
+                ? 'Aucune description disponible pour cet espace.'
+                : _space.description,
+            style: const TextStyle(color: Color(0xFF64748B)),
           ),
         ],
       ),

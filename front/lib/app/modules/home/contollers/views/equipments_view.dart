@@ -26,11 +26,11 @@ class EquipmentsView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        _buildHeader(isCompact),
+                        _buildHeader(context, isCompact),
                         const SizedBox(height: 32),
                         _buildFilterBar(isCompact),
                         const SizedBox(height: 24),
-                        _buildEquipmentsTable(isCompact),
+                        _buildEquipmentsTable(context, isCompact),
                         const SizedBox(height: 20),
                         _buildEquipmentStatsSection(),
                       ],
@@ -116,7 +116,7 @@ class EquipmentsView extends StatelessWidget {
     );
   }
 
-  Widget _buildHeader(bool isCompact) {
+  Widget _buildHeader(BuildContext pageContext, bool isCompact) {
     return LayoutBuilder(builder: (context, constraints) {
       return Wrap(
         spacing: 12,
@@ -143,7 +143,7 @@ class EquipmentsView extends StatelessWidget {
           SizedBox(
             width: isCompact ? constraints.maxWidth : null,
             child: ElevatedButton.icon(
-              onPressed: () => _showEquipmentFormDialog(Get.context!),
+              onPressed: () => _showEquipmentFormDialog(pageContext),
               icon: const Icon(Icons.add, size: 18, color: Colors.white),
               label: const Text("Ajouter un équipement"),
               style: ElevatedButton.styleFrom(
@@ -161,6 +161,7 @@ class EquipmentsView extends StatelessWidget {
       );
     });
   }
+  
 
   Widget _buildFilterBar(bool isCompact) {
     return LayoutBuilder(builder: (context, constraints) {
@@ -240,7 +241,7 @@ class EquipmentsView extends StatelessWidget {
     });
   }
 
-  Widget _buildEquipmentsTable(bool isCompact) {
+  Widget _buildEquipmentsTable(BuildContext pageContext, bool isCompact) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -309,7 +310,7 @@ class EquipmentsView extends StatelessWidget {
                           icon: const Icon(Icons.edit_outlined,
                               size: 18, color: Color(0xFF94A3B8)),
                           onPressed: () => _showEquipmentFormDialog(
-                            Get.context!,
+                            pageContext,
                             equipment: equipment,
                           ),
                         ),
@@ -357,7 +358,8 @@ class EquipmentsView extends StatelessWidget {
               itemCount: items.length,
               separatorBuilder: (_, __) =>
                   Divider(height: 1, color: Colors.grey.withOpacity(0.05)),
-              itemBuilder: (context, index) => _buildEquipmentRow(items[index]),
+              itemBuilder: (context, index) =>
+                  _buildEquipmentRow(pageContext, items[index]),
             ),
           ],
         );
@@ -454,7 +456,7 @@ class EquipmentsView extends StatelessWidget {
     );
   }
 
-  Widget _buildEquipmentRow(Equipment equipment) {
+  Widget _buildEquipmentRow(BuildContext pageContext, Equipment equipment) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
       child: Row(
@@ -529,7 +531,7 @@ class EquipmentsView extends StatelessWidget {
                   constraints: const BoxConstraints(),
                   icon: const Icon(Icons.edit_outlined,
                       size: 18, color: Color(0xFF94A3B8)),
-                  onPressed: () => _showEquipmentFormDialog(Get.context!,
+                  onPressed: () => _showEquipmentFormDialog(pageContext,
                       equipment: equipment),
                 ),
                 const SizedBox(width: 8),
@@ -623,217 +625,365 @@ class EquipmentsView extends StatelessWidget {
     final descriptionController =
         TextEditingController(text: equipment?.description ?? '');
     final notesController = TextEditingController(text: equipment?.notes ?? '');
-    final rxStatus =
-        normalizeStatusForDropdown(equipment?.status ?? "Disponible").obs;
-    final rxSpace =
-        normalizeSpaceForDropdown(equipment?.spaceLabel ?? "Aucun").obs;
+    var selectedStatus = normalizeStatusForDropdown(
+      equipment?.status ?? 'Disponible',
+    );
+    var selectedSpaceLabel = normalizeSpaceForDropdown(
+      equipment?.spaceLabel ?? 'Aucun',
+    );
 
-    Future<void> pickDate(TextEditingController target) async {
-      DateTime initialDate = DateTime.now();
+    showDialog<void>(
+      context: context,
+      useRootNavigator: true,
+      barrierDismissible: true,
+      builder: (dialogContext) {
+        return Dialog(
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          insetPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 20),
+          child: StatefulBuilder(
+            builder: (dialogContext, setDialogState) {
+              Future<void> pickDate(TextEditingController target) async {
+                DateTime initialDate = DateTime.now();
 
-      // Supporte dd/MM/yyyy
-      final raw = target.text.trim();
-      final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(raw);
-      if (m != null) {
-        final dd = int.tryParse(m.group(1) ?? '');
-        final mm = int.tryParse(m.group(2) ?? '');
-        final yyyy = int.tryParse(m.group(3) ?? '');
-        if (dd != null && mm != null && yyyy != null) {
-          initialDate = DateTime(yyyy, mm, dd);
-        }
-      }
+                final raw = target.text.trim();
+                final m = RegExp(r'^(\d{2})/(\d{2})/(\d{4})$').firstMatch(raw);
+                if (m != null) {
+                  final dd = int.tryParse(m.group(1) ?? '');
+                  final mm = int.tryParse(m.group(2) ?? '');
+                  final yyyy = int.tryParse(m.group(3) ?? '');
+                  if (dd != null && mm != null && yyyy != null) {
+                    initialDate = DateTime(yyyy, mm, dd);
+                  }
+                }
 
-      final picked = await showDatePicker(
-        context: context,
-        initialDate: initialDate,
-        firstDate: DateTime(2000),
-        lastDate: DateTime(2100),
-      );
+                final picked = await showDatePicker(
+                  context: dialogContext,
+                  initialDate: initialDate,
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(2100),
+                );
 
-      if (picked == null) return;
-      final dd = picked.day.toString().padLeft(2, '0');
-      final mm2 = picked.month.toString().padLeft(2, '0');
-      final yyyy2 = picked.year.toString();
-      target.text = '$dd/$mm2/$yyyy2';
-    }
+                if (picked == null) return;
+                final dd = picked.day.toString().padLeft(2, '0');
+                final mm2 = picked.month.toString().padLeft(2, '0');
+                final yyyy2 = picked.year.toString();
+                target.text = '$dd/$mm2/$yyyy2';
+                setDialogState(() {});
+              }
 
-    Get.dialog(
-      Dialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Container(
-          width: 600,
-          padding: const EdgeInsets.all(32),
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                            isEditing
-                                ? "Modifier l'équipement"
-                                : "Ajouter un équipement",
-                            style:
-                                const TextStyle(fontWeight: FontWeight.bold)),
-                        Text(
-                            isEditing
-                                ? "Modifiez les informations de l'équipement."
-                                : "Ajoutez un nouvel équipement à votre inventaire.",
-                            style: const TextStyle(
-                              color: Colors.grey,
-                            )),
-                      ],
-                    ),
-                    IconButton(
-                        icon: const Icon(Icons.close, size: 20),
-                        onPressed: () => Get.back()),
-                  ],
+              final safeStatus = statusItems.contains(selectedStatus)
+                  ? selectedStatus
+                  : statusItems.first;
+
+              final safeSpace = spaceItems.contains(selectedSpaceLabel)
+                  ? selectedSpaceLabel
+                  : (spaceItems.isNotEmpty ? spaceItems.first : 'Aucun');
+
+              return Container(
+                width: MediaQuery.of(dialogContext).size.width < 520
+                    ? MediaQuery.of(dialogContext).size.width - 28
+                    : 600,
+                padding: EdgeInsets.all(
+                  MediaQuery.of(dialogContext).size.width < 520 ? 18 : 32,
                 ),
-                const SizedBox(height: 24),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _buildDialogField(
-                            "Nom", "Nom de l'équipement", nameController)),
-                    const SizedBox(width: 24),
-                    Expanded(
-                        child: _buildDialogField(
-                            "Type", "Type d'équipement", typeController)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _buildDialogField("Numéro de série",
-                            "Numéro de série", serialController)),
-                    const SizedBox(width: 24),
-                    Expanded(
-                        child: _buildDialogDropdown(
-                            "Statut", rxStatus, statusItems)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _buildDialogField(
-                            "Date d'achat", "jj/mm/aaaa", dateController,
-                            icon: Icons.calendar_today_outlined,
-                            readOnly: true,
-                            onTap: () => pickDate(dateController))),
-                    const SizedBox(width: 24),
-                    Expanded(
-                        child: _buildDialogField(
-                            "Prix d'achat", "0", priceController,
-                            isNumber: true)),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                        child: _buildDialogField(
-                            "Prix par jour", "0", dayPriceController,
-                            isNumber: true)),
-                    const SizedBox(width: 24),
-                    Expanded(
-                        child: _buildDialogField("Expiration de la garantie",
-                            "jj/mm/aaaa", warrantyController,
-                            icon: Icons.calendar_today_outlined,
-                            readOnly: true,
-                            onTap: () => pickDate(warrantyController))),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                SizedBox(
-                    width: 200,
-                    child: _buildDialogDropdown(
-                        "Espaces (Optionnel)", rxSpace, spaceItems)),
-                const SizedBox(height: 16),
-                _buildDialogField("Description", "Description détaillée...",
-                    descriptionController,
-                    maxLines: 3),
-                const SizedBox(height: 16),
-                _buildDialogField(
-                    "Notes", "Notes additionnelles...", notesController,
-                    maxLines: 3),
-                const SizedBox(height: 32),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Get.back(),
-                      style: OutlinedButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 16),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        side: const BorderSide(color: Color(0xFFE2E8F0)),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                isEditing
+                                    ? "Modifier l'équipement"
+                                    : "Ajouter un équipement",
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              Text(
+                                isEditing
+                                    ? "Modifiez les informations de l'équipement."
+                                    : "Ajoutez un nouvel équipement à votre inventaire.",
+                                style: const TextStyle(
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.close, size: 20),
+                            onPressed: () =>
+                                Navigator.of(dialogContext, rootNavigator: true)
+                                    .pop(),
+                          ),
+                        ],
                       ),
-                      child: const Text("Annuler",
-                          style: TextStyle(color: Colors.black)),
-                    ),
-                    const SizedBox(width: 12),
-                    ElevatedButton(
-                      onPressed: () {
-                        final selectedSpaceLabel = rxSpace.value;
-                        final selectedSpaceId =
-                            controller.spaceIdForLabel(selectedSpaceLabel);
-                        final selectedSpaceIds = selectedSpaceId == null
-                            ? <int>[]
-                            : <int>[selectedSpaceId];
-
-                        final newEquipment = Equipment(
-                          id: isEditing
-                              ? equipment.id
-                              : DateTime.now().millisecondsSinceEpoch,
-                          documentId: isEditing ? equipment.documentId : '',
-                          name: nameController.text,
-                          type: typeController.text,
-                          serialNumber: serialController.text,
-                          status: rxStatus.value,
-                          purchaseDate: dateController.text,
-                          purchasePrice:
-                              double.tryParse(priceController.text) ?? 0,
-                          pricePerDay:
-                              double.tryParse(dayPriceController.text) ?? 0,
-                          warrantyExpiration: warrantyController.text,
-                          spaceIds: selectedSpaceIds,
-                          spaceLabel: selectedSpaceLabel,
-                          description: descriptionController.text,
-                          notes: notesController.text,
-                        );
-                        if (isEditing) {
-                          controller.updateEquipment(newEquipment);
-                        } else {
-                          controller.addEquipment(newEquipment);
-                        }
-                        Get.back();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF007BF9),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 24, vertical: 16),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                        elevation: 0,
+                      const SizedBox(height: 24),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildDialogField(
+                              "Nom",
+                              "Nom de l'équipement",
+                              nameController,
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: _buildDialogField(
+                              "Type",
+                              "Type d'équipement",
+                              typeController,
+                            ),
+                          ),
+                        ],
                       ),
-                      child: Text(isEditing ? "Enregistrer" : "Ajouter"),
-                    ),
-                  ],
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildDialogField(
+                              "Numéro de série",
+                              "Numéro de série",
+                              serialController,
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Statut',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    color: Color(0xFF1E293B),
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  value: safeStatus,
+                                  isExpanded: true,
+                                  items: statusItems
+                                      .map(
+                                        (value) => DropdownMenuItem<String>(
+                                          value: value,
+                                          child: Text(value),
+                                        ),
+                                      )
+                                      .toList(),
+                                  onChanged: (value) {
+                                    if (value != null) {
+                                      setDialogState(() {
+                                        selectedStatus = value;
+                                      });
+                                    }
+                                  },
+                                  decoration: _dialogInputDecoration(null),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildDialogField(
+                              "Date d'achat",
+                              "jj/mm/aaaa",
+                              dateController,
+                              icon: Icons.calendar_today_outlined,
+                              readOnly: true,
+                              onTap: () => pickDate(dateController),
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: _buildDialogField(
+                              "Prix d'achat",
+                              "0",
+                              priceController,
+                              isNumber: true,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _buildDialogField(
+                              "Prix par jour",
+                              "0",
+                              dayPriceController,
+                              isNumber: true,
+                            ),
+                          ),
+                          const SizedBox(width: 24),
+                          Expanded(
+                            child: _buildDialogField(
+                              "Expiration de la garantie",
+                              "jj/mm/aaaa",
+                              warrantyController,
+                              icon: Icons.calendar_today_outlined,
+                              readOnly: true,
+                              onTap: () => pickDate(warrantyController),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      SizedBox(
+                        width: 200,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Espaces (Optionnel)',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            DropdownButtonFormField<String>(
+                              value: spaceItems.isEmpty ? null : safeSpace,
+                              isExpanded: true,
+                              items: spaceItems
+                                  .map(
+                                    (value) => DropdownMenuItem<String>(
+                                      value: value,
+                                      child: Text(value),
+                                    ),
+                                  )
+                                  .toList(),
+                              onChanged: spaceItems.isEmpty
+                                  ? null
+                                  : (value) {
+                                      if (value != null) {
+                                        setDialogState(() {
+                                          selectedSpaceLabel = value;
+                                        });
+                                      }
+                                    },
+                              decoration: _dialogInputDecoration(null),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _buildDialogField(
+                        "Description",
+                        "Description détaillée...",
+                        descriptionController,
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 16),
+                      _buildDialogField(
+                        "Notes",
+                        "Notes additionnelles...",
+                        notesController,
+                        maxLines: 3,
+                      ),
+                      const SizedBox(height: 32),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        children: [
+                          OutlinedButton(
+                            onPressed: () =>
+                                Navigator.of(dialogContext, rootNavigator: true)
+                                    .pop(),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              side: const BorderSide(
+                                color: Color(0xFFE2E8F0),
+                              ),
+                            ),
+                            child: const Text(
+                              "Annuler",
+                              style: TextStyle(color: Colors.black),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          ElevatedButton(
+                            onPressed: () {
+                              final finalSpaceLabel = selectedSpaceLabel;
+                              final selectedSpaceId =
+                                  controller.spaceIdForLabel(finalSpaceLabel);
+                              final selectedSpaceIds = selectedSpaceId == null
+                                  ? <int>[]
+                                  : <int>[selectedSpaceId];
+
+                              final newEquipment = Equipment(
+                                id: isEditing
+                                    ? equipment.id
+                                    : DateTime.now().millisecondsSinceEpoch,
+                                documentId:
+                                    isEditing ? equipment.documentId : '',
+                                name: nameController.text,
+                                type: typeController.text,
+                                serialNumber: serialController.text,
+                                status: selectedStatus,
+                                purchaseDate: dateController.text,
+                                purchasePrice:
+                                    double.tryParse(priceController.text) ?? 0,
+                                pricePerDay:
+                                    double.tryParse(dayPriceController.text) ??
+                                        0,
+                                warrantyExpiration: warrantyController.text,
+                                spaceIds: selectedSpaceIds,
+                                spaceLabel: finalSpaceLabel,
+                                description: descriptionController.text,
+                                notes: notesController.text,
+                              );
+
+                              if (isEditing) {
+                                controller.updateEquipment(newEquipment);
+                              } else {
+                                controller.addEquipment(newEquipment);
+                              }
+                              Navigator.of(dialogContext, rootNavigator: true)
+                                  .pop();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF007BF9),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 16,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              elevation: 0,
+                            ),
+                            child: Text(isEditing ? "Enregistrer" : "Ajouter"),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -888,37 +1038,28 @@ class EquipmentsView extends StatelessWidget {
     );
   }
 
-  Widget _buildDialogDropdown(
-      String label, RxString rxValue, List<String> items) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label,
-            style: const TextStyle(
-                fontWeight: FontWeight.w600, color: Color(0xFF1E293B))),
-        const SizedBox(height: 8),
-        Obx(() => Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF8FAFC),
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: rxValue.value,
-                  isExpanded: true,
-                  icon: const Icon(Icons.keyboard_arrow_down, size: 18),
-                  items: items.map((String value) {
-                    return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value, style: const TextStyle()));
-                  }).toList(),
-                  onChanged: (val) => rxValue.value = val!,
-                ),
-              ),
-            )),
-      ],
+  InputDecoration _dialogInputDecoration(String? hintText) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: const TextStyle(
+        color: Colors.grey,
+      ),
+      filled: true,
+      fillColor: const Color(0xFFF8FAFC),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Colors.blue),
+      ),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+      ),
+      isDense: true,
     );
   }
 }

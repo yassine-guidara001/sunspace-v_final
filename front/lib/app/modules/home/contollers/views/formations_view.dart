@@ -239,10 +239,12 @@ class FormationsView extends GetView<HomeController> {
                           'Une brève description du cours...'),
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final isNarrow = constraints.maxWidth < 360;
+
+                        Widget levelField() {
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
@@ -255,6 +257,7 @@ class FormationsView extends GetView<HomeController> {
                               DropdownButtonFormField<String>(
                                 value: selectedLevel,
                                 isDense: true,
+                                isExpanded: true,
                                 icon: const Icon(Icons.keyboard_arrow_down,
                                     size: 16, color: Color(0xFF9CA3AF)),
                                 items: const [
@@ -275,11 +278,11 @@ class FormationsView extends GetView<HomeController> {
                                 decoration: _dialogInputDecoration(null),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
+                          );
+                        }
+
+                        Widget priceField() {
+                          return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const Text(
@@ -297,9 +300,27 @@ class FormationsView extends GetView<HomeController> {
                                 decoration: _dialogInputDecoration('0'),
                               ),
                             ],
-                          ),
-                        ),
-                      ],
+                          );
+                        }
+
+                        if (isNarrow) {
+                          return Column(
+                            children: [
+                              levelField(),
+                              const SizedBox(height: 10),
+                              priceField(),
+                            ],
+                          );
+                        }
+
+                        return Row(
+                          children: [
+                            Expanded(child: levelField()),
+                            const SizedBox(width: 12),
+                            Expanded(child: priceField()),
+                          ],
+                        );
+                      },
                     ),
                     const SizedBox(height: 12),
                     const Text(
@@ -312,6 +333,7 @@ class FormationsView extends GetView<HomeController> {
                     DropdownButtonFormField<String>(
                       value: selectedStatus,
                       isDense: true,
+                      isExpanded: true,
                       icon: const Icon(Icons.keyboard_arrow_down,
                           size: 16, color: Color(0xFF9CA3AF)),
                       items: const [

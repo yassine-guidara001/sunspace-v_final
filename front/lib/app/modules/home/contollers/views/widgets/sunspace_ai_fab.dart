@@ -55,12 +55,12 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
       case 'ADMIN':
         return 'Bienvenue administrateur! Je vous accompagne pour suivre l activite du jour, prioriser les demandes et piloter les actions critiques.';
       case 'ENSEIGNANT':
-        return 'Bienvenue enseignant! Je peux vous aider a suivre vos cours, vos devoirs et la dynamique de vos classes. Que souhaitez-vous analyser en priorite?';
+        return 'Bienvenue enseignant! Je peux vous aider a suivre vos cours actifs, vos prochaines sessions, vos inscriptions et les remises de devoirs. Que souhaitez-vous analyser en priorite?';
       case 'PROFESSIONNEL':
         return 'Bienvenue professionnel! Je suis ici pour vous aider a reserver des espaces, planifier vos evenements et gerer vos disponibilites. Comment puis-je vous aider?';
       case 'ETUDIANT':
       default:
-        return 'Bienvenue etudiant! Je peux vous aider a planifier vos reservations, suivre vos cours publies et reperer les devoirs actifs. Que souhaitez-vous faire en priorite?';
+        return 'Bienvenue etudiant! Je peux vous aider a suivre vos cours, vos devoirs a rendre bientot, vos prochaines sessions et vos reservations. Que souhaitez-vous faire en priorite?';
     }
   }
 
@@ -77,11 +77,12 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
         ];
       case 'ENSEIGNANT':
         return const <String>[
+          'Quels sont mes cours actifs ?',
+          'Quelles sont mes prochaines sessions ?',
           'Quelle est la liste des etudiants inscrits a nos cours ?',
           'Y a-t-il des etudiants qui ont soumis des devoirs ?',
           'Planifier une session de formation',
           'Voir les espaces disponibles',
-          'Donner les cours publies',
           'Consulter les inscriptions',
         ];
       case 'PROFESSIONNEL':
@@ -96,13 +97,14 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
       case 'ETUDIANT':
       default:
         return const <String>[
+          'Quels sont mes cours en cours ?',
+          'Quels devoirs dois-je rendre bientot ?',
+          'Quelles sont mes prochaines sessions ?',
           'Voir les espaces disponibles aujourd hui',
           'Reserver une salle d etude',
-          'Donner les cours publies',
           'Donner les sessions publiees par les enseignants',
           'Donner les devoirs publies',
           'Donner les sessions de formation en ligne disponibles',
-          'Consulter le catalogue de formations',
         ];
     }
   }
@@ -286,6 +288,10 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
       builder: (modalContext) {
         return StatefulBuilder(
           builder: (context, setModalState) {
+            final media = MediaQuery.of(context);
+            final sheetHeight = media.size.height * (media.size.width < 420 ? 0.72 : 0.8);
+            final compact = media.size.width < 420;
+
             if (!initialized) {
               initialized = true;
               setModalState(() {
@@ -303,9 +309,9 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
 
             return SafeArea(
               child: Container(
-                height: MediaQuery.of(context).size.height * 0.8,
-                margin: const EdgeInsets.all(12),
-                padding: const EdgeInsets.all(12),
+                height: sheetHeight,
+                margin: EdgeInsets.fromLTRB(12, 12, 12, compact ? 8 : 12),
+                padding: EdgeInsets.all(compact ? 10 : 12),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(18),
@@ -323,8 +329,8 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
                     Row(
                       children: [
                         Container(
-                          width: 36,
-                          height: 36,
+                          width: compact ? 34 : 36,
+                          height: compact ? 34 : 36,
                           decoration: const BoxDecoration(
                             color: Color(0xFF0F766E),
                             shape: BoxShape.circle,
@@ -398,19 +404,33 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
                     ),
                     if (quickOptions.isNotEmpty && spaceChoices.isEmpty) ...[
                       const SizedBox(height: 8),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: quickOptions
-                            .map(
-                              (option) => ActionChip(
-                                label: Text(option),
-                                onPressed: isLoading
-                                    ? null
-                                    : () => sendMessage(setModalState, option),
-                              ),
-                            )
-                            .toList(),
+                      ConstrainedBox(
+                        constraints: BoxConstraints(
+                          maxHeight: compact ? 148 : 176,
+                        ),
+                        child: SingleChildScrollView(
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: quickOptions
+                                .map(
+                                  (option) => ActionChip(
+                                    label: SizedBox(
+                                      width: compact ? media.size.width * 0.56 : null,
+                                      child: Text(
+                                        option,
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ),
+                                    onPressed: isLoading
+                                        ? null
+                                        : () => sendMessage(setModalState, option),
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ),
                       ),
                     ],
                     _buildSpaceChoices(
@@ -419,10 +439,10 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
                       (value) => sendMessage(setModalState, value),
                     ),
                     const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: TextField(
+                    if (compact)
+                      Column(
+                        children: [
+                          TextField(
                             controller: inputCtrl,
                             decoration: const InputDecoration(
                               hintText: 'Posez votre question...',
@@ -445,35 +465,91 @@ class _SunspaceAiFabState extends State<SunspaceAiFab> {
                             onSubmitted: (value) =>
                                 sendMessage(setModalState, value),
                           ),
-                        ),
-                        const SizedBox(width: 8),
-                        SizedBox(
-                          height: 42,
-                          child: ElevatedButton.icon(
-                            onPressed: isLoading
-                                ? null
-                                : () => sendMessage(
-                                    setModalState, inputCtrl.text.trim()),
-                            icon: isLoading
-                                ? const SizedBox(
-                                    width: 14,
-                                    height: 14,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: Colors.white,
-                                    ),
-                                  )
-                                : const Icon(Icons.send_rounded, size: 16),
-                            label: const Text('Envoyer'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFF0F766E),
-                              foregroundColor: Colors.white,
-                              elevation: 0,
+                          const SizedBox(height: 8),
+                          SizedBox(
+                            width: double.infinity,
+                            height: 42,
+                            child: ElevatedButton.icon(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => sendMessage(
+                                      setModalState, inputCtrl.text.trim()),
+                              icon: isLoading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.send_rounded, size: 16),
+                              label: const Text('Envoyer'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0F766E),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                              ),
                             ),
                           ),
-                        ),
-                      ],
-                    ),
+                        ],
+                      )
+                    else
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: inputCtrl,
+                              decoration: const InputDecoration(
+                                hintText: 'Posez votre question...',
+                                isDense: true,
+                                filled: true,
+                                fillColor: Color(0xFFF8FAFC),
+                                contentPadding: EdgeInsets.symmetric(
+                                    horizontal: 12, vertical: 10),
+                                border: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(10)),
+                                  borderSide: BorderSide(color: _border),
+                                ),
+                                enabledBorder: OutlineInputBorder(
+                                  borderRadius:
+                                      BorderRadius.all(Radius.circular(10)),
+                                  borderSide: BorderSide(color: _border),
+                                ),
+                              ),
+                              onSubmitted: (value) =>
+                                  sendMessage(setModalState, value),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            height: 42,
+                            child: ElevatedButton.icon(
+                              onPressed: isLoading
+                                  ? null
+                                  : () => sendMessage(
+                                      setModalState, inputCtrl.text.trim()),
+                              icon: isLoading
+                                  ? const SizedBox(
+                                      width: 14,
+                                      height: 14,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Icon(Icons.send_rounded, size: 16),
+                              label: const Text('Envoyer'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF0F766E),
+                                foregroundColor: Colors.white,
+                                elevation: 0,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

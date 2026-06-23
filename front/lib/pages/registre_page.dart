@@ -8,14 +8,7 @@ class RegisterController extends GetxController {
   final passwordController = TextEditingController();
   final confirmPasswordController = TextEditingController();
   final acceptTerms = false.obs;
-  final selectedRole = 'Etudiant'.obs;
   final AuthController _authController = Get.find<AuthController>();
-
-  static const List<String> roles = [
-    'Etudiant',
-    'Enseignant',
-    'Professionnel',
-  ];
 
   RxBool get isLoading => _authController.isLoading;
 
@@ -26,7 +19,7 @@ class RegisterController extends GetxController {
       usernameController.text.trim(),
       emailController.text.trim(),
       passwordController.text,
-      selectedRole.value,
+      'Authenticated',
     );
   }
 
@@ -52,10 +45,6 @@ class RegisterController extends GetxController {
     }
     if (passwordController.text != confirmPasswordController.text) {
       Get.snackbar('Erreur', 'Les mots de passe ne correspondent pas');
-      return false;
-    }
-    if (selectedRole.value.trim().isEmpty) {
-      Get.snackbar('Erreur', 'Veuillez sélectionner un rôle');
       return false;
     }
     if (!acceptTerms.value) {
@@ -124,40 +113,45 @@ class RegisterPage extends StatelessWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 const SizedBox(height: 20),
-                                Container(
-                                  width: 48,
-                                  height: 48,
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(8),
-                                    gradient: LinearGradient(
-                                      begin: Alignment.topLeft,
-                                      end: Alignment.bottomRight,
-                                      colors: [
-                                        Colors.blue.shade400,
-                                        Colors.blue.shade700,
-                                      ],
+                                Center(
+                                  child: Container(
+                                    width: 56,
+                                    height: 56,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(12),
+                                      gradient: const LinearGradient(
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                        colors: [
+                                          Color(0xFF7CB9FF),
+                                          Color(0xFF3B82F6),
+                                        ],
+                                      ),
                                     ),
-                                  ),
-                                  child: const Center(
-                                    child: Text(
-                                      'S',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
+                                    child: const Center(
+                                      child: Text(
+                                        'S',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 32,
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 24),
+                                const SizedBox(height: 16),
                                 const Text(
                                   'SUNSPACE',
                                   style: TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    color: Colors.black87,
+                                    color: Color(0xFF1E293B),
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 24,
+                                    letterSpacing: 0.5,
                                   ),
                                   textAlign: TextAlign.center,
                                 ),
-                                const SizedBox(height: 8),
+                                const SizedBox(height: 4),
                                 const Text(
                                   'Créer votre compte',
                                   style: TextStyle(
@@ -235,56 +229,6 @@ class RegisterPage extends StatelessWidget {
                                         color: Color(0xFFE0E0E0),
                                       ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                const Align(
-                                  alignment: Alignment.centerLeft,
-                                  child: Text(
-                                    'Rôle',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      color: Colors.black,
-                                    ),
-                                  ),
-                                ),
-                                const SizedBox(height: 8),
-                                Obx(
-                                  () => DropdownButtonFormField<String>(
-                                    value: controller.selectedRole.value,
-                                    decoration: InputDecoration(
-                                      prefixIcon:
-                                          const Icon(Icons.badge_outlined),
-                                      border: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      filled: true,
-                                      fillColor: const Color(0xFFF9FAFB),
-                                      contentPadding:
-                                          const EdgeInsets.symmetric(
-                                        horizontal: 12,
-                                        vertical: 12,
-                                      ),
-                                      enabledBorder: OutlineInputBorder(
-                                        borderRadius: BorderRadius.circular(8),
-                                        borderSide: const BorderSide(
-                                          color: Color(0xFFE0E0E0),
-                                        ),
-                                      ),
-                                    ),
-                                    items: RegisterController.roles
-                                        .map(
-                                          (role) => DropdownMenuItem<String>(
-                                            value: role,
-                                            child: Text(role),
-                                          ),
-                                        )
-                                        .toList(),
-                                    onChanged: (value) {
-                                      if (value != null) {
-                                        controller.selectedRole.value = value;
-                                      }
-                                    },
                                   ),
                                 ),
                                 const SizedBox(height: 16),

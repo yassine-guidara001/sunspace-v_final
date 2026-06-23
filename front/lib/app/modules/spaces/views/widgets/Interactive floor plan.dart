@@ -31,6 +31,12 @@ class _InteractiveFloorPlanState extends State<InteractiveFloorPlan> {
   String? _previousSelectedId;
   bool _modalOpen = false;
 
+  void _triggerZoneTap(String spaceId, String zoneLabel) {
+    _tooltip?.style.display = 'none';
+    _modalOpen = true;
+    widget.onSpaceTapped(spaceId, zoneLabel, Offset.zero);
+  }
+
   @override
   void initState() {
     super.initState();
@@ -91,17 +97,16 @@ class _InteractiveFloorPlanState extends State<InteractiveFloorPlan> {
         ..style.borderRadius = '6px'
         ..style.border = '2px solid transparent'
         ..style.pointerEvents = 'auto'
+        ..style.touchAction = 'manipulation'
         ..style.transition =
             'background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease';
 
       _positionZone(zoneEl, zone);
 
-      // ── Hover : vert clair comme capture 3 ──────────────────────────
+      // Tooltip uniquement, sans effet visuel sur la zone
       zoneEl.onMouseEnter.listen((_) {
         if (_modalOpen) return;
-        zoneEl.style.background = 'rgba(34, 197, 94, 0.25)';
-        zoneEl.style.border = '2.5px solid #22C55E';
-        zoneEl.style.boxShadow = '0 0 0 3px rgba(34,197,94,0.15)';
+        // Pas de changement de couleur ni de bordure
 
         // Récupère les données de l'espace
         final space = widget.spaceMap?[zone.spaceId];
@@ -160,19 +165,13 @@ class _InteractiveFloorPlanState extends State<InteractiveFloorPlan> {
       });
 
       zoneEl.onMouseLeave.listen((_) {
-        // Si pas sélectionné → remet transparent
-        if (widget.selectedSpaceId != zone.spaceId) {
-          zoneEl.style.background = 'transparent';
-          zoneEl.style.border = '2px solid transparent';
-          zoneEl.style.boxShadow = 'none';
-        }
         _tooltip!.style.display = 'none';
       });
 
-      zoneEl.onClick.listen((_) {
-        _tooltip!.style.display = 'none';
-        _modalOpen = true;
-        widget.onSpaceTapped(zone.spaceId, zoneLabel, Offset.zero);
+      zoneEl.onClick.listen((_) => _triggerZoneTap(zone.spaceId, zoneLabel));
+
+      zoneEl.onTouchStart.listen((_) {
+        _triggerZoneTap(zone.spaceId, zoneLabel);
       });
 
       zonesContainer.append(zoneEl);
@@ -191,10 +190,21 @@ class _InteractiveFloorPlanState extends State<InteractiveFloorPlan> {
   }
 
   void _positionZone(html.DivElement el, FloorSpaceZone zone) {
-    final left = zone.rect.left / FloorPlanData.svgWidth * 100;
-    final top = zone.rect.top / FloorPlanData.svgHeight * 100;
-    final width = zone.rect.width / FloorPlanData.svgWidth * 100;
-    final height = zone.rect.height / FloorPlanData.svgHeight * 100;
+    // Elargit legerement la zone tactile pour faciliter le clic en mobile.
+    const hitPadding = 10.0;
+    final leftPx =
+        (zone.rect.left - hitPadding).clamp(0.0, FloorPlanData.svgWidth);
+    final topPx =
+        (zone.rect.top - hitPadding).clamp(0.0, FloorPlanData.svgHeight);
+    final rightPx = (zone.rect.left + zone.rect.width + hitPadding)
+        .clamp(0.0, FloorPlanData.svgWidth);
+    final bottomPx = (zone.rect.top + zone.rect.height + hitPadding)
+        .clamp(0.0, FloorPlanData.svgHeight);
+
+    final left = leftPx / FloorPlanData.svgWidth * 100;
+    final top = topPx / FloorPlanData.svgHeight * 100;
+    final width = (rightPx - leftPx) / FloorPlanData.svgWidth * 100;
+    final height = (bottomPx - topPx) / FloorPlanData.svgHeight * 100;
     el.style
       ..left = '$left%'
       ..top = '$top%'
@@ -228,9 +238,9 @@ class _InteractiveFloorPlanState extends State<InteractiveFloorPlan> {
     if (widget.selectedSpaceId != null) {
       final el = html.document.getElementById('zone-${widget.selectedSpaceId}');
       if (el != null) {
-        el.style.background = 'rgba(34, 197, 94, 0.30)';
-        el.style.border = '3px solid #22C55E';
-        el.style.boxShadow = '0 0 0 4px rgba(34,197,94,0.20)';
+        el.style.background = 'rgba(59, 130, 246, 0.28)';
+        el.style.border = '3px solid #2563EB';
+        el.style.boxShadow = '0 0 0 4px rgba(37,99,235,0.20)';
       }
     }
     _previousSelectedId = widget.selectedSpaceId;

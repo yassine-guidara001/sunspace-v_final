@@ -140,35 +140,53 @@ class AssignmentDetailsPage extends GetView<AssignmentsController> {
   }
 
   Widget _buildSummaryRow() {
-    return Row(
-      children: [
-        Expanded(
-          child: _summaryCard(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 560;
+
+        final cards = [
+          _summaryCard(
             icon: Icons.calendar_today_outlined,
             label: 'Échéance',
             value: _formatDate(assignment.dueDate),
             footer: _formatTime(assignment.dueDate),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _summaryCard(
+          _summaryCard(
             icon: Icons.military_tech_outlined,
             label: 'Points',
             value: assignment.maxPoints.toString(),
             footer: 'Maximum',
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: _summaryCard(
+          _summaryCard(
             icon: Icons.menu_book_outlined,
             label: 'Cours',
             value: assignment.courseName,
             footer: '',
           ),
-        ),
-      ],
+        ];
+
+        if (compact) {
+          return Column(
+            children: [
+              cards[0],
+              const SizedBox(height: 10),
+              cards[1],
+              const SizedBox(height: 10),
+              cards[2],
+            ],
+          );
+        }
+
+        return Row(
+          children: [
+            Expanded(child: cards[0]),
+            const SizedBox(width: 10),
+            Expanded(child: cards[1]),
+            const SizedBox(width: 10),
+            Expanded(child: cards[2]),
+          ],
+        );
+      },
     );
   }
 
@@ -179,7 +197,6 @@ class AssignmentDetailsPage extends GetView<AssignmentsController> {
     required String footer,
   }) {
     return Container(
-      height: 118,
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -201,7 +218,7 @@ class AssignmentDetailsPage extends GetView<AssignmentsController> {
               ),
             ],
           ),
-          const Spacer(),
+          const SizedBox(height: 12),
           Text(
             value,
             maxLines: 1,
@@ -213,12 +230,13 @@ class AssignmentDetailsPage extends GetView<AssignmentsController> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
-            footer,
-            style: const TextStyle(
-              color: Color(0xFF94A3B8),
+          if (footer.isNotEmpty)
+            Text(
+              footer,
+              style: const TextStyle(
+                color: Color(0xFF94A3B8),
+              ),
             ),
-          ),
         ],
       ),
     );

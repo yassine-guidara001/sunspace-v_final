@@ -8,6 +8,32 @@ const COURSE_LEVELS = ['Débutant', 'Intermédiaire', 'Avancé'];
 const COURSE_STATUSES = ['Brouillon', 'Publié'];
 
 class CoursesService {
+  async getPopularCourses(limit = 3) {
+    const courses = await prisma.course.findMany({
+      where: { status: COURSE_STATUSES[1] },
+      include: {
+        enrollments: true,
+      },
+    });
+
+    const sorted = courses
+      .map((course) => ({
+        ...course,
+        enrollmentCount: course.enrollments.length,
+      }))
+      .sort((a, b) => b.enrollmentCount - a.enrollmentCount)
+      .slice(0, limit);
+
+    return {
+      data: sorted.map((course) => ({
+        id: course.id,
+        title: course.title,
+        enrollmentCount: course.enrollmentCount,
+        rating: course.rating ?? 0,
+      })),
+    };
+  }
+
   _extractPayload(body = {}) {
     if (body && typeof body === 'object' && body.data && typeof body.data === 'object') {
       return body.data;

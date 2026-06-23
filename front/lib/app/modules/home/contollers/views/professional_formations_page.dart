@@ -17,17 +17,19 @@ class ProfessionalFormationsPage
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 640;
     return Container(
       color: _bg,
-      padding: const EdgeInsets.fromLTRB(24, 24, 24, 18),
+      padding: EdgeInsets.fromLTRB(
+          isMobile ? 14 : 24, isMobile ? 16 : 24, isMobile ? 14 : 24, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildHeader(),
+          _buildHeaderResponsive(),
           const SizedBox(height: 16),
           _buildSearch(),
           const SizedBox(height: 14),
-          _buildTabs(),
+          _buildTabsResponsive(),
           const SizedBox(height: 14),
           Expanded(child: _buildContent()),
         ],
@@ -145,6 +147,136 @@ class ProfessionalFormationsPage
     });
   }
 
+  Widget _buildHeaderResponsive() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 760;
+
+        return Obx(() {
+          final intro = const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.school_outlined, color: _primary, size: 30),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Formations Continues',
+                      style: TextStyle(
+                        color: _text,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 22,
+                        height: 1.1,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SizedBox(height: 8),
+              Text(
+                'Inscrivez-vous aux sessions de formation disponibles pour développer vos compétences.',
+                style: TextStyle(color: _muted),
+              ),
+            ],
+          );
+
+          final stats = Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              _StatCard(
+                value: _myFormationsCount().toString(),
+                label: 'Mes inscriptions',
+                highlighted: true,
+                compact: compact,
+              ),
+              _StatCard(
+                value: controller.availableSessionsCount.toString(),
+                label: 'Disponibles',
+                compact: compact,
+              ),
+            ],
+          );
+
+          if (compact) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                intro,
+                const SizedBox(height: 14),
+                stats,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: intro),
+              const SizedBox(width: 16),
+              stats,
+            ],
+          );
+        });
+      },
+    );
+  }
+
+  Widget _buildTabsResponsive() {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 560;
+
+        return Obx(() {
+          final tabs = [
+            _TabChip(
+              icon: Icons.calendar_month_outlined,
+              label: 'Sessions disponibles',
+              count: controller.availableSessionsCount,
+              active: controller.activeTab.value == 0,
+              onTap: () => controller.setActiveTab(0),
+              expanded: compact,
+            ),
+            _TabChip(
+              icon: Icons.check_circle_outline,
+              label: 'Mes formations',
+              count: _myFormationsCount(),
+              active: controller.activeTab.value == 1,
+              onTap: () => controller.setActiveTab(1),
+              expanded: compact,
+            ),
+          ];
+
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(3),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: _border),
+            ),
+            child: compact
+                ? Column(
+                    children: [
+                      for (int i = 0; i < tabs.length; i++) ...[
+                        tabs[i],
+                        if (i != tabs.length - 1) const SizedBox(height: 4),
+                      ],
+                    ],
+                  )
+                : Wrap(
+                    spacing: 4,
+                    runSpacing: 4,
+                    children: tabs,
+                  ),
+          );
+        });
+      },
+    );
+  }
+
   Widget _buildContent() {
     return Obx(() {
       if (controller.isLoading.value) {
@@ -233,18 +365,20 @@ class _StatCard extends StatelessWidget {
   final String value;
   final String label;
   final bool highlighted;
+  final bool compact;
 
   const _StatCard({
     required this.value,
     required this.label,
     this.highlighted = false,
+    this.compact = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      width: 94,
-      height: 64,
+      width: compact ? 110 : 94,
+      height: compact ? 74 : 64,
       decoration: BoxDecoration(
         color: highlighted ? const Color(0xFFDDEAFE) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(12),
@@ -263,15 +397,15 @@ class _StatCard extends StatelessWidget {
                   ? const Color(0xFF0B6BFF)
                   : const Color(0xFF111827),
               fontWeight: FontWeight.w800,
-              fontSize: 30,
+              fontSize: compact ? 26 : 30,
             ),
           ),
           const SizedBox(height: 3),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               color: Color(0xFF64748B),
-              fontSize: 11,
+              fontSize: compact ? 10 : 11,
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
@@ -640,6 +774,7 @@ class _TabChip extends StatelessWidget {
   final int count;
   final bool active;
   final VoidCallback onTap;
+  final bool expanded;
 
   const _TabChip({
     required this.icon,
@@ -647,6 +782,7 @@ class _TabChip extends StatelessWidget {
     required this.count,
     required this.active,
     required this.onTap,
+    this.expanded = false,
   });
 
   @override
@@ -655,13 +791,14 @@ class _TabChip extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(8),
       child: Container(
+        width: expanded ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
           color: active ? const Color(0xFFF8FAFC) : Colors.transparent,
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
           children: [
             Icon(
               icon,
@@ -669,13 +806,25 @@ class _TabChip extends StatelessWidget {
               color: const Color(0xFF111827),
             ),
             const SizedBox(width: 6),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Color(0xFF111827),
-                fontWeight: FontWeight.w600,
+            if (expanded)
+              Expanded(
+                child: Text(
+                  label,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF111827),
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              )
+            else
+              Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF111827),
+                  fontWeight: FontWeight.w600,
+                ),
               ),
-            ),
             const SizedBox(width: 8),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),

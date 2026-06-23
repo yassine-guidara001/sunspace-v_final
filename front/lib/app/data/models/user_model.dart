@@ -38,7 +38,7 @@ class User {
 
     if (rawRole is String) {
       final value = rawRole.trim();
-      return value.isEmpty ? 'Inconnu' : value;
+      return _canonicalRoleName(value);
     }
 
     if (rawRole is Map) {
@@ -46,7 +46,7 @@ class User {
 
       final directName = roleMap['name'] ?? roleMap['type'];
       if (directName != null && directName.toString().trim().isNotEmpty) {
-        return directName.toString().trim();
+        return _canonicalRoleName(directName.toString());
       }
 
       final data = roleMap['data'];
@@ -54,7 +54,7 @@ class User {
         final dataMap = Map<String, dynamic>.from(data);
         final dataName = dataMap['name'] ?? dataMap['type'];
         if (dataName != null && dataName.toString().trim().isNotEmpty) {
-          return dataName.toString().trim();
+          return _canonicalRoleName(dataName.toString());
         }
 
         final attributes = dataMap['attributes'];
@@ -62,13 +62,48 @@ class User {
           final attrMap = Map<String, dynamic>.from(attributes);
           final attrName = attrMap['name'] ?? attrMap['type'];
           if (attrName != null && attrName.toString().trim().isNotEmpty) {
-            return attrName.toString().trim();
+            return _canonicalRoleName(attrName.toString());
           }
         }
       }
     }
 
     return 'Inconnu';
+  }
+
+  static String _canonicalRoleName(String role) {
+    final value = role.trim();
+    if (value.isEmpty) return 'Inconnu';
+
+    final normalized = value.toLowerCase().replaceAll(RegExp(r"[\s'_-]+"), '');
+
+    switch (normalized) {
+      case 'authenticated':
+      case 'user':
+        return 'Authenticated';
+      case 'public':
+        return 'Public';
+      case 'superadmin':
+        return 'SUPER_ADMIN';
+      case 'etudiant':
+      case 'student':
+        return 'Etudiant';
+      case 'enseignant':
+      case 'teacher':
+      case 'formateur':
+        return 'Enseignant';
+      case 'gestionnairedespace':
+      case 'spacemanager':
+        return "Gestionnaire d'espace";
+      case 'admin':
+        return 'Admin';
+      case 'professionnel':
+      case 'professional':
+        return 'Professionnel';
+      // association roles removed
+      default:
+        return value;
+    }
   }
 
   Map<String, dynamic> toCreateJson({String? password}) {

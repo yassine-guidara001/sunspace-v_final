@@ -9,6 +9,27 @@ import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 
 class HomeController extends GetxController {
+  /// Récupère les cours populaires depuis l'API backend
+  Future<void> fetchPopularCourses() async {
+    try {
+      final response = await http.get(
+        Uri.parse('$_baseApiUrl/courses/popular'),
+        headers: _authService.authHeaders,
+      );
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        final List<dynamic> data = decoded['data'] ?? [];
+        final List<Map<String, dynamic>> courses = data
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList();
+        dashboardPopularCourses.assignAll(courses);
+      }
+    } catch (_) {
+      // Ignore les erreurs pour la robustesse du dashboard
+    }
+  }
+
   /// ===============================
   /// 🔵 SIDEBAR MENU
   /// ===============================
@@ -25,7 +46,7 @@ class HomeController extends GetxController {
     20, // Professionnel - Formations
     21, // Professionnel - Abonnements
     22, // Professionnel - Mon profil
-    23, // Association - Formations
+    // Association - Formations removed
     // 25 retiré : Budget & Utilisation lit l'userId depuis le storage local,
     // pas besoin de synchro /users/me à chaque clic.
   };
@@ -300,6 +321,9 @@ class HomeController extends GetxController {
       final users =
           await _fetchCollection('/users?pagination%5BpageSize%5D=500');
 
+      // Charge les vrais cours populaires
+      await fetchPopularCourses();
+
       final now = DateTime.now();
       final daysInMonth = DateTime(now.year, now.month + 1, 0).day;
 
@@ -395,26 +419,6 @@ class HomeController extends GetxController {
         };
       }).toList();
 
-      final popularCourses = List<Map<String, dynamic>>.from(courses)
-          .map((course) {
-        final students = _toInt(
-          course['enrollmentsCount'] ??
-              course['studentsCount'] ??
-              course['studentCount'] ??
-              course['attendeesCount'] ??
-              course['participants'],
-        );
-        final ratingRaw = course['rating'] ?? course['averageRating'] ?? 0;
-        final rating = _toDouble(ratingRaw);
-        return {
-          'title': (course['title'] ?? 'Cours').toString(),
-          'students': students,
-          'rating': rating > 0 ? rating : 4.5,
-        };
-      }).toList()
-        ..sort(
-            (a, b) => (b['students'] as int).compareTo(a['students'] as int));
-
       dashboardSummary.value = AdminDashboardSummary(
         totalSpaces: totalSpaces,
         spacesSubtitle: '+$spacesThisMonth ce mois',
@@ -432,7 +436,7 @@ class HomeController extends GetxController {
       );
 
       dashboardActivities.assignAll(activities);
-      dashboardPopularCourses.assignAll(popularCourses.take(3));
+      // L'affectation est désormais faite dans fetchPopularCourses()
     } catch (_) {
       // Keep dashboard rendering resilient even if one backend source fails.
     } finally {

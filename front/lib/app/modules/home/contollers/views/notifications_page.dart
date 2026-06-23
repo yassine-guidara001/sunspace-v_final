@@ -29,14 +29,16 @@ class NotificationsPage extends GetView<NotificationsController> {
   }
 
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    final compact = MediaQuery.of(context).size.width < 420;
+    final width = MediaQuery.of(context).size.width;
+    final compact = width < 420;
+    final veryCompact = width < 360;
 
     return AppBar(
-      toolbarHeight: 78,
+      toolbarHeight: compact ? 74 : 78,
       backgroundColor: Colors.white,
       surfaceTintColor: Colors.white,
       elevation: 0,
-      titleSpacing: 20,
+      titleSpacing: compact ? 12 : 20,
       centerTitle: false,
       title: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -66,18 +68,22 @@ class NotificationsPage extends GetView<NotificationsController> {
           final unread = controller.unreadCount.value;
           if (unread == 0) return const SizedBox.shrink();
           return Padding(
-            padding: const EdgeInsets.only(right: 12),
+            padding: EdgeInsets.only(right: compact ? 8 : 12),
             child: TextButton.icon(
               onPressed: controller.markAllAsRead,
               icon: const Icon(Icons.done_all_rounded, size: 18),
               label: Text(
-                compact ? 'Tout' : 'Tout marquer',
+                veryCompact ? 'Tout' : (compact ? 'Tout' : 'Tout marquer'),
                 style: GoogleFonts.inter(
                     fontSize: 13, fontWeight: FontWeight.w500),
               ),
               style: TextButton.styleFrom(
                 foregroundColor: _accent,
                 backgroundColor: _accent.withOpacity(0.08),
+                padding: EdgeInsets.symmetric(
+                  horizontal: compact ? 10 : 14,
+                  vertical: 8,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30),
                 ),
@@ -95,6 +101,10 @@ class NotificationsPage extends GetView<NotificationsController> {
       final unread = notifications.where((n) => n['read'] != true).length;
       final total = notifications.length;
       final read = total - unread;
+      final context = Get.context!;
+      final media = MediaQuery.of(context);
+      final bottomSpacing =
+          media.size.width < 720 ? 88.0 + media.padding.bottom : 18.0;
 
       return Column(
         children: [
@@ -106,7 +116,7 @@ class NotificationsPage extends GetView<NotificationsController> {
             padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
             child: _buildFilters(),
           ),
-          Expanded(child: _buildNotificationList()),
+          Expanded(child: _buildNotificationList(bottomSpacing: bottomSpacing)),
         ],
       );
     });
@@ -138,6 +148,7 @@ class NotificationsPage extends GetView<NotificationsController> {
       ),
       child: LayoutBuilder(builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 860;
+        final isPhone = constraints.maxWidth < 520;
         final stats = [
           _NotificationStat(
             label: 'Total',
@@ -249,18 +260,28 @@ class NotificationsPage extends GetView<NotificationsController> {
               ],
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 10,
-              runSpacing: 10,
-              children: stats
-                  .map((stat) => SizedBox(
-                        width: isCompact
-                            ? (constraints.maxWidth - 12) / 2
-                            : (constraints.maxWidth - 24) / 3,
-                        child: stat,
-                      ))
-                  .toList(),
-            ),
+            if (isPhone)
+              Column(
+                children: [
+                  for (int i = 0; i < stats.length; i++) ...[
+                    SizedBox(width: double.infinity, child: stats[i]),
+                    if (i != stats.length - 1) const SizedBox(height: 10),
+                  ],
+                ],
+              )
+            else
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: stats
+                    .map((stat) => SizedBox(
+                          width: isCompact
+                              ? (constraints.maxWidth - 12) / 2
+                              : (constraints.maxWidth - 24) / 3,
+                          child: stat,
+                        ))
+                    .toList(),
+              ),
           ],
         );
       }),
@@ -342,7 +363,7 @@ class NotificationsPage extends GetView<NotificationsController> {
     );
   }
 
-  Widget _buildNotificationList() {
+  Widget _buildNotificationList({required double bottomSpacing}) {
     final notifications = controller.filteredNotifications;
 
     if (controller.isLoading.value && notifications.isEmpty) {
@@ -357,7 +378,7 @@ class NotificationsPage extends GetView<NotificationsController> {
       onRefresh: controller.refresh,
       color: _accent,
       child: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(18, 2, 18, 18),
+        padding: EdgeInsets.fromLTRB(18, 2, 18, bottomSpacing),
         itemCount: notifications.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
@@ -394,8 +415,10 @@ class _NotificationStat extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final compact = MediaQuery.of(context).size.width < 420;
+
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(compact ? 12 : 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
@@ -409,17 +432,18 @@ class _NotificationStat extends StatelessWidget {
         ],
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 42,
-            height: 42,
+            width: compact ? 38 : 42,
+            height: compact ? 38 : 42,
             decoration: BoxDecoration(
               color: tint.withOpacity(0.55),
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(icon, color: accent, size: 21),
+            child: Icon(icon, color: accent, size: compact ? 19 : 21),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: compact ? 10 : 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -427,7 +451,7 @@ class _NotificationStat extends StatelessWidget {
                 Text(
                   label,
                   style: GoogleFonts.inter(
-                    fontSize: 12,
+                    fontSize: compact ? 11 : 12,
                     fontWeight: FontWeight.w600,
                     color: NotificationsPage._textSecondary,
                   ),
@@ -436,7 +460,7 @@ class _NotificationStat extends StatelessWidget {
                 Text(
                   value,
                   style: GoogleFonts.inter(
-                    fontSize: 23,
+                    fontSize: compact ? 21 : 23,
                     fontWeight: FontWeight.w800,
                     color: NotificationsPage._textPrimary,
                     height: 1,
@@ -464,25 +488,45 @@ class _FilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final currentFilter = controller.currentFilter.value;
-      return Wrap(
-        spacing: 10,
-        runSpacing: 10,
-        children: [
-          _FilterChip(
-            label: 'Toutes',
-            icon: Icons.all_inclusive_rounded,
-            value: 'all',
-            selected: currentFilter == 'all',
-            onSelected: onFilterChanged,
-          ),
-          _FilterChip(
-            label: 'Non lues',
-            icon: Icons.mark_email_unread_outlined,
-            value: 'unread',
-            selected: currentFilter == 'unread',
-            onSelected: onFilterChanged,
-          ),
-        ],
+      return LayoutBuilder(
+        builder: (context, constraints) {
+          final stacked = constraints.maxWidth < 360;
+          final children = [
+            _FilterChip(
+              label: 'Toutes',
+              icon: Icons.all_inclusive_rounded,
+              value: 'all',
+              selected: currentFilter == 'all',
+              onSelected: onFilterChanged,
+              expanded: stacked,
+            ),
+            _FilterChip(
+              label: 'Non lues',
+              icon: Icons.mark_email_unread_outlined,
+              value: 'unread',
+              selected: currentFilter == 'unread',
+              onSelected: onFilterChanged,
+              expanded: stacked,
+            ),
+          ];
+
+          if (stacked) {
+            return Column(
+              children: [
+                for (int i = 0; i < children.length; i++) ...[
+                  children[i],
+                  if (i != children.length - 1) const SizedBox(height: 10),
+                ],
+              ],
+            );
+          }
+
+          return Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: children,
+          );
+        },
       );
     });
   }
@@ -494,6 +538,7 @@ class _FilterChip extends StatelessWidget {
   final String value;
   final bool selected;
   final Function(String) onSelected;
+  final bool expanded;
 
   const _FilterChip({
     required this.label,
@@ -501,6 +546,7 @@ class _FilterChip extends StatelessWidget {
     required this.value,
     required this.selected,
     required this.onSelected,
+    this.expanded = false,
   });
 
   @override
@@ -510,6 +556,7 @@ class _FilterChip extends StatelessWidget {
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeOutCubic,
+        width: expanded ? double.infinity : null,
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
         decoration: BoxDecoration(
           color: selected ? NotificationsPage._accent : Colors.white,
@@ -529,7 +576,9 @@ class _FilterChip extends StatelessWidget {
               : null,
         ),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
+          mainAxisSize: expanded ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment:
+              expanded ? MainAxisAlignment.center : MainAxisAlignment.start,
           children: [
             Icon(
               icon,
@@ -609,6 +658,7 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
     final iconData = _getIconForType(type);
     final timestamp = widget.notification['timestamp'] as DateTime?;
     final timeAgo = _formatTimeAgo(timestamp);
+    final compact = MediaQuery.of(context).size.width < 420;
 
     return FadeTransition(
       opacity: _fadeAnimation,
@@ -620,7 +670,7 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
             onTap: widget.onTap,
             borderRadius: BorderRadius.circular(18),
             child: Container(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(compact ? 14 : 18),
               decoration: BoxDecoration(
                 color: isRead
                     ? NotificationsPage._card
@@ -650,8 +700,8 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 56,
-                    height: 56,
+                    width: compact ? 48 : 56,
+                    height: compact ? 48 : 56,
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
                         colors: [
@@ -664,9 +714,9 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
                       borderRadius: BorderRadius.circular(18),
                       border: Border.all(color: color.withOpacity(0.12)),
                     ),
-                    child: Icon(iconData, color: color, size: 28),
+                    child: Icon(iconData, color: color, size: compact ? 24 : 28),
                   ),
-                  const SizedBox(width: 14),
+                  SizedBox(width: compact ? 10 : 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -678,7 +728,7 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
                               child: Text(
                                 widget.notification['title'] ?? '',
                                 style: GoogleFonts.inter(
-                                  fontSize: 15,
+                                  fontSize: compact ? 14 : 15,
                                   fontWeight: FontWeight.w700,
                                   color: NotificationsPage._textPrimary,
                                   letterSpacing: -0.2,
@@ -707,7 +757,7 @@ class _NotificationCardImprovedState extends State<_NotificationCardImproved>
                         Text(
                           widget.notification['body'] ?? '',
                           style: GoogleFonts.inter(
-                            fontSize: 13,
+                            fontSize: compact ? 12.5 : 13,
                             height: 1.5,
                             color: NotificationsPage._textSecondary,
                           ),

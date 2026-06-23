@@ -494,7 +494,6 @@ class UserView extends StatelessWidget {
       "Gestionnaire d'espace",
       "Admin",
       "Professionnel",
-      "Association",
     ];
     final rxRole = (user?.role ?? "Sélectionner un rôle").obs;
     final rxConfirmed = (user?.confirmed ?? true).obs;
@@ -503,150 +502,61 @@ class UserView extends StatelessWidget {
     Get.dialog(
       Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        child: Container(
-          width: math.min(500, MediaQuery.of(context).size.width - 24),
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                          isEditing
-                              ? "Modifier l'utilisateur"
-                              : "Nouvel utilisateur",
-                          style: const TextStyle(fontWeight: FontWeight.bold)),
-                      const SizedBox(height: 4),
-                      Text(
-                          isEditing
-                              ? "Modifiez les informations de l'utilisateur."
-                              : "Ajoutez un nouvel utilisateur au système.",
-                          style: const TextStyle(
-                            color: Colors.grey,
-                          )),
-                    ],
-                  ),
-                  IconButton(
-                    onPressed: () => Get.back(),
-                    icon: const Icon(Icons.close, size: 20, color: Colors.grey),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              /// Nom d'utilisateur
-              const Text("Nom d'utilisateur",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                  )),
-              const SizedBox(height: 8),
-              TextField(
-                controller: name,
-                decoration: InputDecoration(
-                  hintText: "johndoe",
-                  hintStyle: const TextStyle(
-                    color: Colors.grey,
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                  enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              /// Email
-              const Text("Email",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                  )),
-              const SizedBox(height: 8),
-              TextField(
-                controller: email,
-                decoration: InputDecoration(
-                  hintText: "john@example.com",
-                  hintStyle: const TextStyle(
-                    color: Colors.grey,
-                  ),
-                  filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                  border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                  enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              /// Rôle
-              const Text("Rôle",
-                  style: TextStyle(
-                    fontWeight: FontWeight.w500,
-                  )),
-              const SizedBox(height: 8),
-              Obx(() => Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF8FAFC),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE2E8F0)),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        value:
-                            roles.contains(rxRole.value) ? rxRole.value : null,
-                        hint: const Text(
-                          "Sélectionner un rôle",
-                          style: TextStyle(
-                            color: Colors.grey,
-                          ),
-                        ),
-                        isExpanded: true,
-                        icon: const Icon(Icons.keyboard_arrow_down,
-                            size: 18, color: Color(0xFF9CA3AF)),
-                        items: roles.map((String value) {
-                          return DropdownMenuItem<String>(
-                            value: value,
-                            child: Text(value),
-                          );
-                        }).toList(),
-                        onChanged: (val) {
-                          if (val != null) {
-                            rxRole.value = val;
-                          }
-                        },
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: math.min(500, MediaQuery.of(context).size.width - 24),
+            maxHeight: MediaQuery.of(context).size.height * 0.85,
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                              isEditing
+                                  ? "Modifier l'utilisateur"
+                                  : "Nouvel utilisateur",
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Text(
+                              isEditing
+                                  ? "Modifiez les informations de l'utilisateur."
+                                  : "Ajoutez un nouvel utilisateur au système.",
+                              style: const TextStyle(
+                                color: Colors.grey,
+                              )),
+                        ],
                       ),
                     ),
-                  )),
-              const SizedBox(height: 16),
+                    const SizedBox(width: 8),
+                    IconButton(
+                      onPressed: () => Get.back(),
+                      icon:
+                          const Icon(Icons.close, size: 20, color: Colors.grey),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 24),
 
-              if (!isEditing) ...[
-                /// Mot de passe (seulement à la création)
-                const Text("Mot de passe",
+                /// Nom d'utilisateur
+                const Text("Nom d'utilisateur",
                     style: TextStyle(
                       fontWeight: FontWeight.w500,
                     )),
                 const SizedBox(height: 8),
                 TextField(
-                  controller: password,
-                  obscureText: true,
+                  controller: name,
                   decoration: InputDecoration(
-                    hintText: "******",
+                    hintText: "johndoe",
                     hintStyle: const TextStyle(
                       color: Colors.grey,
                     ),
@@ -663,87 +573,201 @@ class UserView extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-              ],
 
-              /// Switches
-              Row(
-                children: [
-                  Obx(() => Switch(
-                        value: rxConfirmed.value,
-                        onChanged: (val) {
-                          if (val) {
-                            rxConfirmed.value = true;
-                            rxBlocked.value = false;
-                          } else {
-                            rxConfirmed.value = false;
-                          }
-                        },
-                        activeColor: Colors.blue,
-                      )),
-                  const Text("Confirmé", style: TextStyle()),
-                  const SizedBox(width: 24),
-                  Obx(() => Switch(
-                        value: rxBlocked.value,
-                        onChanged: (val) {
-                          if (val) {
-                            rxBlocked.value = true;
-                            rxConfirmed.value = false;
-                          } else {
-                            rxBlocked.value = false;
-                          }
-                        },
-                        activeColor: Colors.blue,
-                      )),
-                  const Text("Bloqué", style: TextStyle()),
-                ],
-              ),
-              const SizedBox(height: 24),
-
-              /// Action Button
-              Align(
-                alignment: Alignment.centerRight,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF007BFF),
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 32, vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8)),
-                    elevation: 0,
+                /// Email
+                const Text("Email",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                    )),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: email,
+                  decoration: InputDecoration(
+                    hintText: "john@example.com",
+                    hintStyle: const TextStyle(
+                      color: Colors.grey,
+                    ),
+                    filled: true,
+                    fillColor: const Color(0xFFF8FAFC),
+                    contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16, vertical: 12),
+                    border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
+                    enabledBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: const BorderSide(color: Color(0xFFE2E8F0))),
                   ),
-                  onPressed: () {
-                    final updatedUser = User(
-                      id: isEditing ? user.id : 0,
-                      username: name.text.trim(),
-                      email: email.text,
-                      role: rxRole.value == "Sélectionner un rôle"
-                          ? "Authenticated"
-                          : rxRole.value,
-                      confirmed: rxConfirmed.value,
-                      blocked: rxBlocked.value,
-                      createdAt: isEditing ? user.createdAt : DateTime.now(),
-                    );
-                    if (isEditing) {
-                      controller.editUser(
-                        updatedUser,
-                        password: password.text.trim().isEmpty
-                            ? null
-                            : password.text.trim(),
-                      );
-                    } else {
-                      controller.addUser(
-                        updatedUser,
-                        password: password.text.trim(),
-                      );
-                    }
-                    Get.back();
-                  },
-                  child: Text(isEditing ? "Mettre à jour" : "Enregistrer",
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+
+                /// Rôle
+                const Text("Rôle",
+                    style: TextStyle(
+                      fontWeight: FontWeight.w500,
+                    )),
+                const SizedBox(height: 8),
+                Obx(() => Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF8FAFC),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: const Color(0xFFE2E8F0)),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: roles.contains(rxRole.value)
+                              ? rxRole.value
+                              : null,
+                          hint: const Text(
+                            "Sélectionner un rôle",
+                            style: TextStyle(
+                              color: Colors.grey,
+                            ),
+                          ),
+                          isExpanded: true,
+                          icon: const Icon(Icons.keyboard_arrow_down,
+                              size: 18, color: Color(0xFF9CA3AF)),
+                          items: roles.map((String value) {
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(value),
+                            );
+                          }).toList(),
+                          onChanged: (val) {
+                            if (val != null) {
+                              rxRole.value = val;
+                            }
+                          },
+                        ),
+                      ),
+                    )),
+                const SizedBox(height: 16),
+
+                if (!isEditing) ...[
+                  /// Mot de passe (seulement à la création)
+                  const Text("Mot de passe",
+                      style: TextStyle(
+                        fontWeight: FontWeight.w500,
+                      )),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: password,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      hintText: "******",
+                      hintStyle: const TextStyle(
+                        color: Colors.grey,
+                      ),
+                      filled: true,
+                      fillColor: const Color(0xFFF8FAFC),
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 12),
+                      border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE2E8F0))),
+                      enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(8),
+                          borderSide:
+                              const BorderSide(color: Color(0xFFE2E8F0))),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
+                /// Switches
+                Wrap(
+                  spacing: 24,
+                  runSpacing: 12,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Obx(() => Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Switch(
+                              value: rxConfirmed.value,
+                              onChanged: (val) {
+                                if (val) {
+                                  rxConfirmed.value = true;
+                                  rxBlocked.value = false;
+                                } else {
+                                  rxConfirmed.value = false;
+                                }
+                              },
+                              activeColor: Colors.blue,
+                            ),
+                            const Text("Confirmé", style: TextStyle()),
+                          ],
+                        )),
+                    Obx(() => Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Switch(
+                              value: rxBlocked.value,
+                              onChanged: (val) {
+                                if (val) {
+                                  rxBlocked.value = true;
+                                  rxConfirmed.value = false;
+                                } else {
+                                  rxBlocked.value = false;
+                                }
+                              },
+                              activeColor: Colors.blue,
+                            ),
+                            const Text("Bloqué", style: TextStyle()),
+                          ],
+                        )),
+                  ],
+                ),
+                const SizedBox(height: 24),
+
+                /// Action Button
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF007BFF),
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 32, vertical: 16),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                      elevation: 0,
+                    ),
+                    onPressed: () {
+                      final updatedUser = User(
+                        id: isEditing ? user.id : 0,
+                        username: name.text.trim(),
+                        email: email.text,
+                        role: rxRole.value == "Sélectionner un rôle"
+                            ? "Authenticated"
+                            : rxRole.value,
+                        confirmed: rxConfirmed.value,
+                        blocked: rxBlocked.value,
+                        createdAt: isEditing ? user.createdAt : DateTime.now(),
+                      );
+                      if (isEditing) {
+                        controller.editUser(
+                          updatedUser,
+                          password: password.text.trim().isEmpty
+                              ? null
+                              : password.text.trim(),
+                        );
+                      } else {
+                        controller.addUser(
+                          updatedUser,
+                          password: password.text.trim(),
+                        );
+                      }
+                      Get.back();
+                    },
+                    child: Text(isEditing ? "Mettre à jour" : "Enregistrer",
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

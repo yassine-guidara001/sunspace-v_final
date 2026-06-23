@@ -6,25 +6,19 @@ import 'package:flutter_getx_app/app/modules/home/contollers/professional_format
 import 'package:flutter_getx_app/app/modules/home/contollers/professional_profile_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/reservations_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/notifications_controller.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/associations_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/teacher_students_controller.dart';
 import 'package:flutter_getx_app/app/modules/reservation/reserver%20espace%20screen.dart';
 import 'package:flutter_getx_app/controllers/assignments_controller.dart';
-import 'package:flutter_getx_app/app/data/services/associations_service.dart';
 import 'package:flutter_getx_app/app/data/services/teacher_students_service.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/equipments_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/courses_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/dashboard_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/my_reservations_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/reservations_view.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/views/associations_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/payments_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/professional_profile_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/professional_subscriptions_view.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/teacher_students_view.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/views/association_members_view.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/views/association_budget_usage_view.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/association_budget_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/settings_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/password_recovery_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/settings_view.dart';
@@ -145,21 +139,7 @@ class AppPages {
         Get.put(HomeController(), permanent: true);
       }),
     ),
-    GetPage(
-      name: Routes.ASSOCIATIONS,
-      page: () => const AssociationsView(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AssociationsService>(
-          () => AssociationsService(),
-          fenix: true,
-        );
-        Get.lazyPut<AssociationsController>(
-          () => AssociationsController(),
-          fenix: true,
-        );
-        Get.put(HomeController(), permanent: true);
-      }),
-    ),
+    // Associations pages removed
     GetPage(
       name: Routes.PAYMENTS,
       page: () => const PaymentsView(),
@@ -230,28 +210,7 @@ class AppPages {
         );
       }),
     ),
-    GetPage(
-      name: Routes.ASSOCIATION_MEMBERS,
-      page: () => const AssociationMembersView(),
-      binding: BindingsBuilder(() {
-        Get.put(HomeController(), permanent: true);
-      }),
-    ),
-    GetPage(
-      name: Routes.ASSOCIATION_BUDGET_USAGE,
-      page: () => const AssociationBudgetUsageView(),
-      binding: BindingsBuilder(() {
-        Get.lazyPut<AssociationsService>(
-          () => AssociationsService(),
-          fenix: true,
-        );
-        Get.lazyPut<AssociationBudgetController>(
-          () => AssociationBudgetController(),
-          fenix: true,
-        );
-        Get.put(HomeController(), permanent: true);
-      }),
-    ),
+    // Association members/budget pages removed
     GetPage(
       name: Routes.DEVOIRS,
       page: () => const AssignmentsListPage(),

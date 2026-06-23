@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_getx_app/app/data/models/course_model.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/course_controller.dart';
-import 'package:flutter_getx_app/app/modules/home/contollers/views/association_formations_page.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/home_controller.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/professional_formations_page.dart';
 import 'package:flutter_getx_app/app/modules/home/contollers/views/student_course_access_page.dart';
@@ -19,7 +18,7 @@ class CoursesView extends GetView<CourseController> {
   static const int _studentMyCoursesMenuIndex = 13;
   static const int _studentCatalogMenuIndex = 15;
   static const int _professionalFormationsMenuIndex = 20;
-  static const int _associationFormationsMenuIndex = 23;
+  // Association formations removed
 
   HomeController get _homeController => Get.find<HomeController>();
 
@@ -40,9 +39,6 @@ class CoursesView extends GetView<CourseController> {
               final isStudentCatalog = selectedMenu == _studentCatalogMenuIndex;
               final isProfessionalFormations =
                   selectedMenu == _professionalFormationsMenuIndex;
-              final isAssociationFormations =
-                  selectedMenu == _associationFormationsMenuIndex;
-
               if (isStudentMyCourses) {
                 return _buildStudentMyCoursesView();
               }
@@ -62,16 +58,7 @@ class CoursesView extends GetView<CourseController> {
                 );
               }
 
-              if (isAssociationFormations) {
-                return Column(
-                  children: [
-                    _buildTopBar(context, isCompact),
-                    const Expanded(
-                      child: AssociationFormationsPage(),
-                    ),
-                  ],
-                );
-              }
+              // Association formations removed
 
               return Column(
                 children: [
@@ -426,13 +413,15 @@ class CoursesView extends GetView<CourseController> {
   }
 
   Widget _buildStudentCatalogHeader() {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        const Column(
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact = constraints.maxWidth < 640;
+
+        final intro = const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Icon(
                   Icons.school_outlined,
@@ -440,12 +429,14 @@ class CoursesView extends GetView<CourseController> {
                   size: 30,
                 ),
                 SizedBox(width: 10),
-                Text(
-                  'Catalogue de Cours',
-                  style: TextStyle(
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF0F172A),
+                Expanded(
+                  child: Text(
+                    'Catalogue de Cours',
+                    style: TextStyle(
+                      height: 1,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0F172A),
+                    ),
                   ),
                 ),
               ],
@@ -458,8 +449,9 @@ class CoursesView extends GetView<CourseController> {
               ),
             ),
           ],
-        ),
-        Container(
+        );
+
+        final controls = Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -467,14 +459,36 @@ class CoursesView extends GetView<CourseController> {
             border: Border.all(color: const Color(0xFFE2E8F0)),
           ),
           child: const Row(
+            mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.grid_view_rounded, color: Color(0xFF2563EB), size: 16),
               SizedBox(width: 12),
               Icon(Icons.view_list_rounded, color: Color(0xFF64748B), size: 16),
             ],
           ),
-        ),
-      ],
+        );
+
+        if (compact) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              intro,
+              const SizedBox(height: 12),
+              controls,
+            ],
+          );
+        }
+
+        return Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: intro),
+            const SizedBox(width: 16),
+            controls,
+          ],
+        );
+      },
     );
   }
 
@@ -533,9 +547,11 @@ class CoursesView extends GetView<CourseController> {
 
   Widget _buildCatalogCard(BuildContext context, Course course) {
     final isEnrolled = controller.isEnrolledIn(course);
+    final compact = MediaQuery.of(context).size.width < 420;
 
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      padding: EdgeInsets.symmetric(
+          horizontal: compact ? 16 : 20, vertical: compact ? 16 : 18),
       decoration: BoxDecoration(
         color: const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(14),
@@ -543,7 +559,7 @@ class CoursesView extends GetView<CourseController> {
       ),
       child: Column(
         children: [
-          const SizedBox(height: 12),
+          SizedBox(height: compact ? 6 : 12),
           Text(
             course.title,
             textAlign: TextAlign.center,
@@ -554,14 +570,14 @@ class CoursesView extends GetView<CourseController> {
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 18),
+          SizedBox(height: compact ? 14 : 18),
           Divider(
             height: 1,
             color: const Color(0xFFCBD5E1).withValues(alpha: 0.65),
           ),
           const SizedBox(height: 14),
           SizedBox(
-            height: 32,
+            height: compact ? 36 : 32,
             child: ElevatedButton(
               onPressed: () {
                 if (isEnrolled) {
@@ -583,8 +599,11 @@ class CoursesView extends GetView<CourseController> {
               ),
               child: Text(
                 _buildCatalogActionLabel(course, isEnrolled: isEnrolled),
-                style: const TextStyle(
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
                   fontWeight: FontWeight.w700,
+                  fontSize: compact ? 12 : 14,
                 ),
               ),
             ),
@@ -1468,16 +1487,19 @@ class CoursesView extends GetView<CourseController> {
                         _dialogInputDecoration('Description du cours...'),
                   ),
                   const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Column(
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isNarrow = constraints.maxWidth < 360;
+
+                      Widget levelField() {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('Niveau', style: _LabelStyle()),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               value: selectedLevel,
+                              isExpanded: true,
                               items: const [
                                 DropdownMenuItem(
                                     value: 'Débutant', child: Text('Débutant')),
@@ -1495,11 +1517,11 @@ class CoursesView extends GetView<CourseController> {
                               decoration: _dialogInputDecoration(null),
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
+                        );
+                      }
+
+                      Widget priceField() {
+                        return Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             const Text('Prix (TND)', style: _LabelStyle()),
@@ -1556,15 +1578,34 @@ class CoursesView extends GetView<CourseController> {
                               ),
                             ),
                           ],
-                        ),
-                      ),
-                    ],
+                        );
+                      }
+
+                      if (isNarrow) {
+                        return Column(
+                          children: [
+                            levelField(),
+                            const SizedBox(height: 10),
+                            priceField(),
+                          ],
+                        );
+                      }
+
+                      return Row(
+                        children: [
+                          Expanded(child: levelField()),
+                          const SizedBox(width: 12),
+                          Expanded(child: priceField()),
+                        ],
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
                   const Text('Statut', style: _LabelStyle()),
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     value: selectedStatus,
+                    isExpanded: true,
                     items: const [
                       DropdownMenuItem(
                           value: 'Brouillon', child: Text('Brouillon')),

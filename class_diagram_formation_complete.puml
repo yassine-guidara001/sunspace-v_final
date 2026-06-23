@@ -1,0 +1,179 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam linetype ortho
+hide empty members
+
+title SunSpace - Partie complete : Gestion des formations
+
+package "Acteur principal" {
+  enum UserRole {
+    ADMIN
+    ENSEIGNANT
+    ETUDIANT
+    PROFESSIONNEL
+    ASSOCIATION
+    GESTIONNAIRE_ESPACE
+  }
+
+  class User {
+    +id: Int
+    +username: String
+    +email: String
+    +role: UserRole
+    +confirmed: Boolean
+    +blocked: Boolean
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+}
+
+package "Gestion des formations" {
+  class Course {
+    +id: Int
+    +title: String
+    +description: String
+    +level: String
+    +price: Float
+    +status: String
+    +instructorId: Int
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Team {
+    +id: Int
+    +name: String
+    +courseId: Int
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class TeamMember {
+    +id: Int
+    +userId: Int
+    +teamId: Int
+    +role: String
+  }
+
+  class TrainingSession {
+    +id: Int
+    +courseId: Int
+    +title: String
+    +type: String
+    +maxParticipants: Int
+    +startDate: DateTime
+    +endDate: DateTime
+    +meetingUrl: String
+    +status: String
+    +description: String
+    +instructorId: Int
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class TrainingSessionAttendee {
+    +id: Int
+    +sessionId: Int
+    +userId: Int
+    +createdAt: DateTime
+  }
+
+  class Assignment {
+    +id: Int
+    +title: String
+    +description: String
+    +dueDate: DateTime
+    +maxPoints: Int
+    +passingScore: Int
+    +allowLateSubmission: Boolean
+    +attachmentUrl: String
+    +attachmentName: String
+    +courseId: Int
+    +instructorId: Int
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Submission {
+    +id: Int
+    +assignmentId: Int
+    +studentId: Int
+    +content: String
+    +grade: Float
+    +status: String
+    +submittedAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+
+  class Enrollment {
+    +id: Int
+    +studentId: Int
+    +courseId: Int
+    +status: String
+    +enrolledAt: DateTime
+    +createdAt: DateTime
+    +updatedAt: DateTime
+  }
+}
+
+User --> UserRole
+
+User "1" -- "0..*" Course : enseigne >
+Course "1" -- "0..*" Team : regroupe >
+Team "1" -- "0..*" TeamMember : compose >
+User "1" -- "0..*" TeamMember : appartient >
+
+Course "1" -- "0..*" TrainingSession : planifie >
+User "1" -- "0..*" TrainingSession : anime >
+TrainingSession "1" -- "0..*" TrainingSessionAttendee : participants >
+User "1" -- "0..*" TrainingSessionAttendee : participe >
+
+Course "1" -- "0..*" Assignment : contient >
+User "1" -- "0..*" Assignment : cree >
+Assignment "1" -- "0..*" Submission : recoit >
+User "1" -- "0..*" Submission : soumet >
+
+Course "1" -- "0..*" Enrollment : inscriptions >
+User "1" -- "0..*" Enrollment : s'inscrit >
+
+note top of Course
+Element central du module formation.
+Un cours est cree par un enseignant
+et regroupe sessions, devoirs et inscriptions.
+end note
+
+note left of Assignment
+Vue enseignant :
+- cree un cours
+- planifie des sessions
+- publie des devoirs
+- suit les remises
+end note
+
+note right of Enrollment
+Vue etudiant :
+- s'inscrit a un cours
+- participe aux sessions
+- remet ses devoirs
+end note
+
+note bottom of TeamMember
+Table pivot pour gerer les groupes
+d'etudiants dans un cours.
+end note
+
+note bottom of TrainingSessionAttendee
+Table pivot pour conserver la liste
+des participants a chaque session.
+end note
+
+note bottom of Enrollment
+Table pivot entre User et Course.
+Elle represente l'inscription officielle.
+end note
+
+@enduml

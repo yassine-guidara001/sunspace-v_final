@@ -41,22 +41,24 @@ const ASSISTANT_FORMATION_DOMAINS = [
 
 const ASSISTANT_ROLE_SUGGESTIONS = {
   [ASSISTANT_ROLES.ETUDIANT]: [
-    'Voir les espaces disponibles aujourd\'hui',
+    'Consulter mes cours inscrits',
+    'Voir mes devoirs à rendre',
+    'Afficher mes prochaines sessions',
     'Consulter le catalogue de formations',
     'Réserver une salle d\'étude',
-    'Donner les devoirs publiés',
-    'Donner les cours publiés',
-    'Donner les sessions publiées par les enseignants',
-    'Donner les sessions de formation en ligne disponibles',
+    'Voir les sessions publiées par les enseignants',
+    'Consulter les formations en ligne disponibles',
+    'Suivre l\'état de mes inscriptions',
   ],
   [ASSISTANT_ROLES.ENSEIGNANT]: [
-    'Quelle est la liste des étudiants inscrits à nos cours ?',
-    'Y a-t-il des étudiants qui ont soumis des devoirs ?',
-    'Planifier une session de formation',
-    'Réserver une salle équipée',
-    'Voir les espaces disponibles',
-    'Donner les devoirs publiés',
-    'Donner les cours publiés',
+    'Consulter mes cours actifs et les inscriptions',
+    'Afficher les soumissions de devoirs en attente',
+    'Voir mes sessions de formation planifiées',
+    'Consulter les messages des étudiants',
+    'Réserver une salle pour un cours ou une session',
+    'Afficher l\'historique des cours publiés',
+    'Consulter les notes et évaluations des étudiants',
+    'Planifier une nouvelle session de formation',
   ],
   [ASSISTANT_ROLES.PROFESSIONNEL]: [
     'Louer un espace de coworking',
@@ -68,8 +70,7 @@ const ASSISTANT_ROLE_SUGGESTIONS = {
     'Quelles sont les nouvelles réservations pour aujourd\'hui ?',
     'Donner la liste des réservations en attente',
     'Quelle est la liste des étudiants inscrits à nos cours ?',
-    'Y a-t-il des étudiants qui ont soumis des devoirs ?',
-    'Voir les espaces disponibles',
+    'Quels étudiants ont soumis leurs devoirs ?',
     'Consulter les inscriptions',
     'Planifier une session de formation',
   ],
@@ -542,6 +543,35 @@ class CommunicationService {
     const asksPending = text.includes('en attente') || text.includes('pending');
     const asksNew =
       text.includes('nouveau') || text.includes('nouvelle') || text.includes('recent');
+    const asksMine =
+      text.includes('mes ') ||
+      text.startsWith('mes') ||
+      text.includes('mon ') ||
+      text.includes('ma ') ||
+      text.includes('moi');
+    const asksUpcoming =
+      text.includes('prochain') ||
+      text.includes('bientot') ||
+      text.includes('a venir') ||
+      text.includes('avenir') ||
+      text.includes('date limite') ||
+      text.includes('deadline');
+
+    if (text.includes('mes etudiants') || text.includes('mes apprenants')) {
+      return 'teacher_enrollments';
+    }
+
+    if ((asksMine || asksUpcoming) && text.includes('devoir')) {
+      return 'my_assignments';
+    }
+
+    if ((asksMine || asksUpcoming) && text.includes('session')) {
+      return 'my_sessions';
+    }
+
+    if (asksMine && (text.includes('cours') || text.includes('formation'))) {
+      return 'my_courses';
+    }
 
     if (
       asksEnrollments &&
@@ -1106,6 +1136,183 @@ class CommunicationService {
         ? this._formatAssistantDate(item.submittedAt.toISOString().slice(0, 10))
         : '-',
       status: item.status || 'SUBMITTED',
+    }));
+  }
+
+  async _listAssistantStudentCourses({ studentId, take = 8 } = {}) {
+    if (!studentId) return [];
+
+    const now = new Date();
+    const rows = await prisma.enrollment.findMany({
+      where: { studentId },
+      include: {
+        course: {
+          select: {
+            title: true,
+            level: true,
+            instructor: {
+              select: {
+                username: true,
+              },
+            },
+            sessions: {
+              where: {
+                OR: [{ startDate: null }, { startDate: { gte: now } }],
+              },
+              orderBy: [{ startDate: 'asc' }],
+              take: 1,
+              select: {
+                startDate: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: [{ enrolledAt: 'desc' }],
+      take,
+    });
+
+    return rows.map((item) => ({
+      course: item.course?.title || `Cours #${item.courseId}`,
+      level: item.course?.level || 'Niveau non renseigne',
+      status: item.mystatus || 'Active',
+      instructor: item.course?.instructor?.username || 'Formateur non renseigne',
+      nextSession: item.course?.sessions?.[0]?.startDate
+        ? this._formatAssistantDate(item.course.sessions[0].startDate.toISOString().slice(0, 10))
+        : 'Aucune session planifiee',
+    }));
+  }
+
+  async _listAssistantStudentAssignments({ studentId, take = 10 } = {}) {
+    if (!studentId) return [];
+
+    const now = new Date();
+    const rows = await prisma.assignment.findMany({
+      where: {
+        course: {
+          enrollments: {
+            some: {
+              studentId,
+            },
+          },
+        },
+        dueDate: {
+          gte: new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000),
+        },
+      },
+      include: {
+        course: {
+          select: {
+            title: true,
+          },
+        },
+        instructor: {
+          select: {
+            username: true,
+          },
+        },
+        submissions: {
+          where: {
+            studentId,
+          },
+          select: {
+            status: true,
+            submittedAt: true,
+            grade: true,
+          },
+          take: 1,
+        },
+      },
+      orderBy: [{ dueDate: 'asc' }],
+      take,
+    });
+
+    return rows.map((item) => {
+      const submission = item.submissions?.[0] || null;
+      return {
+        title: item.title,
+        course: item.course?.title || 'Cours non renseigne',
+        dueDate: item.dueDate
+          ? this._formatAssistantDate(item.dueDate.toISOString().slice(0, 10))
+          : '-',
+        instructor: item.instructor?.username || 'Formateur non renseigne',
+        submissionStatus: submission?.status || 'A rendre',
+        submittedAt: submission?.submittedAt
+          ? this._formatAssistantDate(submission.submittedAt.toISOString().slice(0, 10))
+          : '',
+        grade: submission?.grade ?? null,
+      };
+    });
+  }
+
+  async _listAssistantTeacherCourses({ instructorId, take = 8 } = {}) {
+    if (!instructorId) return [];
+
+    const now = new Date();
+    const rows = await prisma.course.findMany({
+      where: { instructorId },
+      include: {
+        sessions: {
+          where: {
+            OR: [{ startDate: null }, { startDate: { gte: now } }],
+          },
+          orderBy: [{ startDate: 'asc' }],
+          take: 1,
+          select: {
+            startDate: true,
+          },
+        },
+        _count: {
+          select: {
+            enrollments: true,
+            assignments: true,
+          },
+        },
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+      take,
+    });
+
+    return rows.map((item) => ({
+      title: item.title,
+      level: item.level || 'Niveau non renseigne',
+      status: item.status || 'Brouillon',
+      enrollmentsCount: item._count?.enrollments || 0,
+      assignmentsCount: item._count?.assignments || 0,
+      nextSession: item.sessions?.[0]?.startDate
+        ? this._formatAssistantDate(item.sessions[0].startDate.toISOString().slice(0, 10))
+        : 'Aucune session planifiee',
+    }));
+  }
+
+  async _listAssistantTeacherUpcomingSessions({ instructorId, take = 8 } = {}) {
+    if (!instructorId) return [];
+
+    const now = new Date();
+    const rows = await prisma.trainingSession.findMany({
+      where: {
+        instructorId,
+        OR: [{ startDate: null }, { startDate: { gte: now } }],
+      },
+      include: {
+        course: {
+          select: {
+            title: true,
+          },
+        },
+      },
+      orderBy: [{ startDate: 'asc' }, { createdAt: 'desc' }],
+      take,
+    });
+
+    return rows.map((item) => ({
+      title: item.title,
+      course: item.course?.title || 'Cours non renseigne',
+      type: item.type || 'Type non renseigne',
+      startDate: item.startDate
+        ? this._formatAssistantDate(item.startDate.toISOString().slice(0, 10))
+        : 'Date non renseignee',
+      status: item.mystatus || 'Planifiee',
     }));
   }
 
@@ -2398,8 +2605,8 @@ class CommunicationService {
       const suggestions = this._buildAssistantSuggestionsByRole(detectedRole);
 
       return this._assistantResponse({
-        reply: 'Profil enregistré. Voici ce que je peux vous proposer :',
-        question: 'Souhaitez-vous voir les options maintenant ?',
+        reply: 'Profil enseignant enregistré. Voici les actions les plus utiles pour votre espace.',
+        question: 'Que souhaitez-vous consulter en premier ?',
         options: suggestions,
         session: nextSession,
       });
@@ -2969,6 +3176,191 @@ class CommunicationService {
       });
     }
 
+    if (intent === 'my_courses') {
+      const user = await this._resolveUserOrThrow(context.userId);
+
+      if (this._isTeacherRole(user.role)) {
+        const courses = await this._listAssistantTeacherCourses({
+          instructorId: user.id,
+          take: 8,
+        });
+
+        if (courses.length === 0) {
+          return this._assistantResponse({
+            reply: 'Aucun cours actif n\'est encore rattaché à votre profil enseignant.',
+            question: 'Souhaitez-vous planifier une session ou consulter les inscriptions récentes ?',
+            options: ['Planifier une session de formation', 'Quelle est la liste des etudiants inscrits a nos cours ?'],
+            session: {
+              ...session,
+              awaiting: 'intent',
+            },
+          });
+        }
+
+        const list = courses
+          .map(
+            (item) =>
+              `- ${item.title} | Niveau: ${item.level} | Statut: ${item.status} | Inscriptions: ${item.enrollmentsCount} | Devoirs: ${item.assignmentsCount} | Prochaine session: ${item.nextSession}`
+          )
+          .join('\n');
+
+        return this._assistantResponse({
+          reply: `Voici vos cours actifs et les inscriptions associées :\n${list}`,
+          question: 'Souhaitez-vous consulter vos prochaines sessions ou les inscriptions récentes ?',
+          options: ['Quelles sont mes prochaines sessions ?', 'Quelle est la liste des etudiants inscrits a nos cours ?'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+          data: { teacherCourses: courses },
+        });
+      }
+
+      if (this._isStudentRole(user.role)) {
+        const courses = await this._listAssistantStudentCourses({
+          studentId: user.id,
+          take: 8,
+        });
+
+        if (courses.length === 0) {
+          return this._assistantResponse({
+            reply: 'Aucun cours n\'est encore rattaché à votre compte étudiant.',
+            question: 'Souhaitez-vous consulter le catalogue de formations ou les sessions publiées ?',
+            options: ['Consulter le catalogue de formations', 'Donner les sessions publiees par les enseignants'],
+            session: {
+              ...session,
+              awaiting: 'intent',
+            },
+          });
+        }
+
+        const list = courses
+          .map(
+            (item) =>
+              `- ${item.course} | Niveau: ${item.level} | Statut inscription: ${item.status} | Formateur: ${item.instructor} | Prochaine session: ${item.nextSession}`
+          )
+          .join('\n');
+
+        return this._assistantResponse({
+          reply: `Voici vos cours inscrits et leur suivi :\n${list}`,
+          question: 'Souhaitez-vous consulter aussi vos devoirs à rendre ou vos prochaines sessions ?',
+          options: ['Quels devoirs dois-je rendre bientot ?', 'Quelles sont mes prochaines sessions ?'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+          data: { studentCourses: courses },
+        });
+      }
+    }
+
+    if (intent === 'my_sessions') {
+      const user = await this._resolveUserOrThrow(context.userId);
+
+      if (this._isTeacherRole(user.role)) {
+        const sessions = await this._listAssistantTeacherUpcomingSessions({
+          instructorId: user.id,
+          take: 8,
+        });
+
+        if (sessions.length === 0) {
+          return this._assistantResponse({
+            reply: 'Aucune session à venir n\'est encore associée à votre profil.',
+            question: 'Souhaitez-vous voir vos cours actifs ou planifier une session ?',
+            options: ['Quels sont mes cours actifs ?', 'Planifier une session de formation'],
+            session: {
+              ...session,
+              awaiting: 'intent',
+            },
+          });
+        }
+
+        const list = sessions
+          .map(
+            (item) =>
+              `- ${item.title} | Cours: ${item.course} | Type: ${item.type} | Date: ${item.startDate} | Statut: ${item.status}`
+          )
+          .join('\n');
+
+        return this._assistantResponse({
+          reply: `Voici vos prochaines sessions planifiées :\n${list}`,
+          question: 'Souhaitez-vous consulter aussi vos cours actifs ou les inscriptions récentes ?',
+          options: ['Quels sont mes cours actifs ?', 'Quelle est la liste des etudiants inscrits a nos cours ?'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+          data: { teacherSessions: sessions },
+        });
+      }
+
+      if (this._isStudentRole(user.role)) {
+        return this._assistantResponse({
+          reply: 'Je peux vous aider à retrouver vos prochaines sessions à partir des sessions publiées par vos enseignants.',
+          question: 'Que souhaitez-vous consulter en premier ?',
+          options: ['Donner les sessions publiees par les enseignants', 'Donner les sessions de formation en ligne disponibles'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+        });
+      }
+    }
+
+    if (intent === 'my_assignments') {
+      const user = await this._resolveUserOrThrow(context.userId);
+
+      if (this._isTeacherRole(user.role)) {
+        return this._assistantResponse({
+          reply: 'Je peux vous afficher les devoirs publiés ainsi que les soumissions reçues.',
+          question: 'Que souhaitez-vous consulter en priorité ?',
+          options: ['Donner les devoirs publies', 'Y a-t-il des etudiants qui ont soumis des devoirs ?'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+        });
+      }
+
+      if (this._isStudentRole(user.role)) {
+        const assignments = await this._listAssistantStudentAssignments({
+          studentId: user.id,
+          take: 10,
+        });
+
+        if (assignments.length === 0) {
+          return this._assistantResponse({
+            reply: 'Je ne trouve aucun devoir à venir dans vos cours pour le moment.',
+            question: 'Souhaitez-vous voir vos cours inscrits ou les sessions en ligne disponibles ?',
+            options: ['Quels sont mes cours en cours ?', 'Donner les sessions de formation en ligne disponibles'],
+            session: {
+              ...session,
+              awaiting: 'intent',
+            },
+          });
+        }
+
+        const list = assignments
+          .map((item) => {
+            const gradePart = item.grade !== null ? ` | Note: ${item.grade}` : '';
+            const submittedPart = item.submittedAt ? ` | Soumis le: ${item.submittedAt}` : '';
+            return `- ${item.title} | Cours: ${item.course} | Date limite: ${item.dueDate} | Statut: ${item.submissionStatus}${submittedPart}${gradePart}`;
+          })
+          .join('\n');
+
+        return this._assistantResponse({
+          reply: `Voici vos devoirs à suivre :\n${list}`,
+          question: 'Souhaitez-vous voir aussi vos cours inscrits ou les sessions publiées ?',
+          options: ['Quels sont mes cours en cours ?', 'Donner les sessions publiees par les enseignants'],
+          session: {
+            ...session,
+            awaiting: 'intent',
+          },
+          data: { studentAssignments: assignments },
+        });
+      }
+    }
+
     if (intent === 'teacher_enrollments') {
       const user = await this._resolveUserOrThrow(context.userId);
       const isTeacherOrAdmin = this._isTeacherRole(user.role) || this._isAdminUserRole(user.role);
@@ -3012,10 +3404,10 @@ class CommunicationService {
         .join('\n');
 
       return this._assistantResponse({
-        reply: `Inscriptions étudiantes récentes:\n${list}`,
+        reply: `Voici les inscriptions étudiantes les plus récentes :\n${list}`,
         question: 'Souhaitez-vous voir aussi les soumissions de devoirs récentes ?',
         options: [
-          'Y a-t-il des étudiants qui ont soumis des devoirs ?',
+          'Quels étudiants ont soumis leurs devoirs ?',
           'Donner les cours publiés',
         ],
         session: {
@@ -3069,7 +3461,7 @@ class CommunicationService {
         .join('\n');
 
       return this._assistantResponse({
-        reply: `Soumissions de devoirs récentes:\n${list}`,
+        reply: `Voici les soumissions de devoirs les plus récentes :\n${list}`,
         question: 'Souhaitez-vous consulter aussi la liste des étudiants inscrits ?',
         options: [
           'Quelle est la liste des étudiants inscrits à nos cours ?',
@@ -3362,7 +3754,7 @@ class CommunicationService {
     if (intent === 'assignments' && session.role === ASSISTANT_ROLES.ETUDIANT) {
       return this._assistantResponse({
         reply:
-          'Pour voir les devoirs disponibles, ouvrez le module Devoirs dans votre espace étudiant.',
+          'Pour consulter les devoirs disponibles, ouvrez la rubrique Devoirs dans votre espace étudiant.',
         question: 'Puis-je vous aider avec autre chose ?',
         session: {
           ...session,

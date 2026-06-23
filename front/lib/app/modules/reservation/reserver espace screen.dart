@@ -42,6 +42,8 @@ class _PlanContent extends StatefulWidget {
 
 class _PlanContentState extends State<_PlanContent> {
   final ReservationApiService _apiService = ReservationApiService();
+  static const double _planAspectRatio =
+      FloorPlanData.svgWidth / FloorPlanData.svgHeight;
   String? _selectedSpaceId;
   bool _isLoading = false;
   final Map<String, SpaceModel> _spaceByZoneId = {};
@@ -229,62 +231,87 @@ class _PlanContentState extends State<_PlanContent> {
 
   @override
   Widget build(BuildContext context) {
+    final isMobile = MediaQuery.of(context).size.width < 720;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(22, 22, 22, 24),
+      padding: EdgeInsets.fromLTRB(
+          isMobile ? 12 : 22, isMobile ? 12 : 22, isMobile ? 12 : 22, 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Réserver un Espace',
+          Text('Réserver un Espace',
               style: TextStyle(
-                  fontSize: 24,
+                  fontSize: isMobile ? 18 : 24,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF0F172A),
                   letterSpacing: -0.3)),
           const SizedBox(height: 4),
-          const Text(
+          Text(
               'Sélectionnez un espace sur le plan pour effectuer votre réservation.',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B))),
+              style: TextStyle(
+                  fontSize: isMobile ? 12 : 13,
+                  color: const Color(0xFF64748B))),
           const SizedBox(height: 18),
           Expanded(
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: const Color(0xFFD4DCE6)),
-                boxShadow: [
-                  BoxShadow(
-                      color: Colors.black.withOpacity(0.04),
-                      blurRadius: 16,
-                      offset: const Offset(0, 4)),
-                ],
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(13),
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    InteractiveFloorPlan(
-                      onSpaceTapped: _onSpaceTapped,
-                      selectedSpaceId: _selectedSpaceId,
-                      zoneLabels: _zoneLabels,
-                      spaceMap: _spaceByZoneId,
-                    ),
-                    Positioned(
-                      bottom: 16,
-                      left: 16,
-                      child: _Legend(),
-                    ),
-                    if (_isLoading)
-                      Container(
-                        color: Colors.white.withOpacity(0.6),
-                        child: const Center(
-                          child: CircularProgressIndicator(
-                              color: Color(0xFF22C55E), strokeWidth: 2.5),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final maxW = constraints.maxWidth;
+                final maxH = constraints.maxHeight;
+
+                var planW = maxW;
+                var planH = planW / _planAspectRatio;
+                if (planH > maxH) {
+                  planH = maxH;
+                  planW = planH * _planAspectRatio;
+                }
+
+                return Center(
+                  child: SizedBox(
+                    width: planW,
+                    height: planH,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: const Color(0xFFD4DCE6)),
+                        boxShadow: [
+                          BoxShadow(
+                              color: Colors.black.withOpacity(0.04),
+                              blurRadius: 16,
+                              offset: const Offset(0, 4)),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(13),
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            InteractiveFloorPlan(
+                              onSpaceTapped: _onSpaceTapped,
+                              selectedSpaceId: _selectedSpaceId,
+                              zoneLabels: _zoneLabels,
+                              spaceMap: _spaceByZoneId,
+                            ),
+                            Positioned(
+                              bottom: 12,
+                              left: 12,
+                              child: _Legend(),
+                            ),
+                            if (_isLoading)
+                              Container(
+                                color: Colors.white.withOpacity(0.6),
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                      color: Color(0xFF22C55E),
+                                      strokeWidth: 2.5),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                  ],
-                ),
-              ),
+                    ),
+                  ),
+                );
+              },
             ),
           ),
         ],

@@ -18,6 +18,9 @@ class PasswordRecoveryController extends GetxController {
   final infoMessage = ''.obs;
   final errorMessage = ''.obs;
   final debugResetUrl = ''.obs;
+  final tokenLoaded = ''.obs; // Track token availability
+  
+  bool _isControllerActive = true; // Track if controller is still valid
 
   String? _extractTokenFromFragment(String fragment) {
     final cleaned = fragment.trim();
@@ -66,9 +69,30 @@ class PasswordRecoveryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _initializeToken();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    // Assurez-vous que le token est bien chargé après que le widget soit construit
+    _initializeToken();
+  }
+
+  void _initializeToken() {
     final token = initialToken;
     if (token != null && token.isNotEmpty) {
       tokenController.text = token;
+      tokenLoaded.value = token;
+    } else {
+      // Forcer la récupération depuis l'URL si besoin (cas accès direct)
+      final fromQuery = (Uri.base.queryParameters['token'] ?? '').trim();
+      if (fromQuery.isNotEmpty) {
+        tokenController.text = fromQuery;
+        tokenLoaded.value = fromQuery;
+      } else {
+        tokenLoaded.value = 'ERROR';
+      }
     }
   }
 
@@ -92,23 +116,38 @@ class PasswordRecoveryController extends GetxController {
               'Si un compte existe avec cet email, un lien a été envoyé.')
           .toString();
 
-      infoMessage.value = delivery == 'simulated'
-          ? '$message\nMode local: configurez SMTP pour envoyer un email réel.'
-          : message;
-      if (resetUrl.isNotEmpty) {
+      if (delivery == 'simulated') {
+        errorMessage.value =
+            'Email non envoye: SMTP Gmail non configure. Remplacez SMTP_PASS dans backend/.env par un mot de passe d\'application Gmail, puis redemarrez le backend.';
+        infoMessage.value = '';
+      } else {
+        infoMessage.value = message;
+      }
+      
+      if (delivery != 'simulated' && resetUrl.isNotEmpty) {
         debugResetUrl.value = resetUrl;
         final token = Uri.tryParse(resetUrl)?.queryParameters['token'];
         if (token != null && token.isNotEmpty) {
-          Get.toNamed(
-            Routes.RESET_PASSWORD,
-            arguments: {'token': token},
-          );
+          // Attendre un peu avant de naviguer
+          await Future.delayed(const Duration(milliseconds: 500));
+          
+          // Vérifier que le contrôleur est toujours actif avant de naviguer
+          if (_isControllerActive && Get.currentRoute == Routes.FORGOT_PASSWORD) {
+            Get.toNamed(
+              Routes.RESET_PASSWORD,
+              arguments: {'token': token},
+            );
+          }
         }
       }
     } catch (e) {
-      errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+      if (_isControllerActive) {
+        errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+      }
     } finally {
-      isSendingResetLink.value = false;
+      if (_isControllerActive) {
+        isSendingResetLink.value = false;
+      }
     }
   }
 
@@ -145,18 +184,36 @@ class PasswordRecoveryController extends GetxController {
       );
 
       infoMessage.value = 'Mot de passe réinitialisé avec succès.';
-      Get.snackbar(
-        'Succès',
-        'Mot de passe réinitialisé avec succès.',
-        snackPosition: SnackPosition.BOTTOM,
-        backgroundColor: Colors.green,
-        colorText: Colors.white,
-      );
-      Get.offAllNamed(Routes.LOGIN);
+      
+      // Attendre avant d'afficher le snackbar pour un meilleur UX
+      await Future.delayed(const Duration(milliseconds: 500));
+      
+      if (_isControllerActive) {
+        Get.snackbar(
+          'Succès',
+          'Mot de passe réinitialisé avec succès.',
+          snackPosition: SnackPosition.BOTTOM,
+          backgroundColor: Colors.green,
+          colorText: Colors.white,
+          duration: const Duration(seconds: 2),
+        );
+
+        // Attendre que le snackbar se ferme avant de naviguer (2.5s)
+        await Future.delayed(const Duration(milliseconds: 2500));
+        
+        if (_isControllerActive) {
+          // Utiliser uniquement Get pour la navigation
+          Get.offAllNamed(Routes.LOGIN);
+        }
+      }
     } catch (e) {
-      errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+      if (_isControllerActive) {
+        errorMessage.value = e.toString().replaceFirst('Exception: ', '');
+      }
     } finally {
-      isResettingPassword.value = false;
+      if (_isControllerActive) {
+        isResettingPassword.value = false;
+      }
     }
   }
 
@@ -170,6 +227,7 @@ class PasswordRecoveryController extends GetxController {
 
   @override
   void onClose() {
+    _isControllerActive = false;
     emailController.dispose();
     tokenController.dispose();
     newPasswordController.dispose();

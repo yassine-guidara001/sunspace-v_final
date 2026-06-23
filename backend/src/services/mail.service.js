@@ -58,8 +58,12 @@ class MailService {
     const smtpUser = process.env.SMTP_USER;
     const smtpPass = process.env.SMTP_PASS;
     const fromAddress = process.env.SMTP_FROM || smtpUser || 'no-reply@sunspace.local';
+    const hasPlaceholderConfig =
+      String(smtpUser || '').includes('your-email') ||
+      String(smtpPass || '').includes('your-app-password') ||
+      String(fromAddress || '').includes('your-email');
 
-    if (nodemailer && smtpHost && smtpUser && smtpPass) {
+    if (nodemailer && smtpHost && smtpUser && smtpPass && !hasPlaceholderConfig) {
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: smtpPort,
@@ -89,6 +93,7 @@ class MailService {
     if (!smtpHost) missing.push('SMTP_HOST');
     if (!smtpUser) missing.push('SMTP_USER');
     if (!smtpPass) missing.push('SMTP_PASS');
+    if (hasPlaceholderConfig) missing.push('SMTP_USER/SMTP_PASS placeholders');
 
     console.warn('[mail] SMTP non configuré, envoi réel désactivé. Variables manquantes:', missing.join(', ') || 'aucune');
     console.log('\n' + '='.repeat(80));

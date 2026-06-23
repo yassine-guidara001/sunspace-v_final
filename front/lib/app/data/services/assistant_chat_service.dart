@@ -141,9 +141,9 @@ class AssistantChatService {
 
     final profileHint = switch (profile) {
       AssistantProfile.etudiant =>
-        'reservations, cours publies, devoirs et sessions en ligne',
+        'reservations, cours suivis, devoirs a rendre et prochaines sessions',
       AssistantProfile.enseignant =>
-        'sessions, classes, inscriptions et suivi des soumissions de devoirs',
+        'cours actifs, prochaines sessions, inscriptions et suivi des soumissions',
       AssistantProfile.professionnel =>
         'espaces, planning, disponibilites et organisation',
       AssistantProfile.admin =>
@@ -292,6 +292,34 @@ class AssistantChatService {
       ]);
     }
 
+    if (contextData['studentCourses'] is List) {
+      options.addAll(const <String>[
+        'Quels devoirs dois-je rendre bientot ?',
+        'Quelles sont mes prochaines sessions ?',
+      ]);
+    }
+
+    if (contextData['studentAssignments'] is List) {
+      options.addAll(const <String>[
+        'Quels sont mes cours en cours ?',
+        'Donner les sessions publiees par les enseignants',
+      ]);
+    }
+
+    if (contextData['teacherCourses'] is List) {
+      options.addAll(const <String>[
+        'Quelles sont mes prochaines sessions ?',
+        'Quelle est la liste des etudiants inscrits a nos cours ?',
+      ]);
+    }
+
+    if (contextData['teacherSessions'] is List) {
+      options.addAll(const <String>[
+        'Quels sont mes cours actifs ?',
+        'Y a-t-il des etudiants qui ont soumis des devoirs ?',
+      ]);
+    }
+
     final nextActions = contextData['nextActions'];
     if (nextActions is List) {
       for (final item in nextActions) {
@@ -307,20 +335,22 @@ class AssistantChatService {
     switch (profile) {
       case AssistantProfile.etudiant:
         return const <String>[
+          'Quels sont mes cours en cours ?',
+          'Quels devoirs dois-je rendre bientot ?',
+          'Quelles sont mes prochaines sessions ?',
           'Voir les espaces disponibles aujourd hui',
           'Reserver une salle d etude',
           'Donner les devoirs publies',
-          'Donner les cours publies',
           'Donner les sessions de formation en ligne disponibles',
         ];
       case AssistantProfile.enseignant:
         return const <String>[
+          'Quels sont mes cours actifs ?',
+          'Quelles sont mes prochaines sessions ?',
           'Quelle est la liste des etudiants inscrits a nos cours ?',
           'Y a-t-il des etudiants qui ont soumis des devoirs ?',
           'Planifier une session de formation',
           'Voir les espaces disponibles',
-          'Donner les cours publies',
-          'Donner les devoirs publies',
         ];
       case AssistantProfile.professionnel:
         return const <String>[
